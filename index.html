@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Retro MP3 Player - Fan Cassette Rack</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=VT323&family=Yomogi&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --wm-blue-dark: #16304d;
+      --wm-blue-mid: #234973;
+      --wm-blue-light: #35669a;
+      --wm-silver-light: #e2e6ec;
+      --wm-silver-mid: #b8c0cc;
+      --wm-silver-dark: #7d8694;
+      --accent-orange: #ff6b2b;
+      --accent-green: #38e54d;
+      --accent-amber: #ffb319;
+      --accent-red: #ff3b3b;
+      --accent-cyan: #22d3ee;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Noto Sans JP', sans-serif;
+      background: radial-gradient(circle at 50% 25%, #242933 0%, #111317 65%, #090a0c 100%);
+      color: #e5e7eb;
+    }
+
+    #appRoot {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      background-color: #111317;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    .walkman-blue-metal {
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0px, rgba(255,255,255,0.035) 1px, rgba(0,0,0,0.045) 1px, rgba(0,0,0,0.045) 2px),
+        linear-gradient(160deg, var(--wm-blue-light) 0%, var(--wm-blue-mid) 48%, var(--wm-blue-dark) 100%);
+    }
+
+    .walkman-silver-metal {
+      background:
+        repeating-linear-gradient(180deg, rgba(255,255,255,0.16) 0px, rgba(255,255,255,0.16) 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 2px),
+        linear-gradient(90deg, var(--wm-silver-light) 0%, var(--wm-silver-mid) 60%, var(--wm-silver-dark) 100%);
+    }
+
+    .walkman-chassis {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transform-origin: center center;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .walkman-chassis.is-rotated-180 { transform: rotate(180deg); }
+
+    .walkman-top-cover {
+      height: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, rgba(0,0,0,0.06) 1px, rgba(0,0,0,0.06) 2px),
+        linear-gradient(180deg, #dce2ea 0%, #aeb6c4 52%, #7d8694 100%);
+      border-bottom: 2px solid #2b323d;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 2px 6px rgba(0,0,0,0.45);
+      z-index: 30;
+    }
+    .walkman-chassis.is-fullscreen .walkman-top-cover { height: 28px; }
+
+    .top-cover-screw {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #f3f4f6 0%, #6b7280 70%, #1f2937 100%);
+      border: 1px solid #1f2937;
+    }
+    .top-cover-vent {
+      width: 3px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #1f2937;
+    }
+    .top-cover-fs-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #374151;
+    }
+    .walkman-chassis.is-fullscreen .top-cover-fs-dot {
+      background: var(--accent-green);
+      box-shadow: 0 0 6px var(--accent-green);
+    }
+
+    .font-handwriting { font-family: 'Yomogi', 'Noto Sans JP', cursive; }
+    .font-digital { font-family: 'VT323', monospace; }
+    .font-brand { font-family: 'Oswald', sans-serif; letter-spacing: 0.16em; }
+    .font-gothic { font-family: 'Noto Sans JP', sans-serif; }
+
+    .cassette-slot-perspective {
+      perspective: 1100px;
+      perspective-origin: 45% 50%;
+    }
+    .cassette-bay {
+      background: linear-gradient(180deg, #101215 0%, #171a1f 100%);
+      box-shadow: inset 0 8px 24px rgba(0,0,0,0.96), inset 0 1px 2px rgba(255,255,255,0.12), 0 2px 0 rgba(255,255,255,0.22);
+    }
+    .cassette-door {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      border-radius: 0.85rem;
+      transform-origin: left center;
+      transform: rotateY(0deg);
+      transition: transform 0.5s cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 0.4s ease;
+      border: 4px solid #a6b0bf;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.65), inset -2px 0 8px rgba(0,0,0,0.7), 0 6px 18px rgba(0,0,0,0.65);
+      background: linear-gradient(135deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.05) 30%, rgba(12,16,24,0.2) 55%, rgba(255,255,255,0.12) 76%, rgba(8,10,14,0.28) 100%);
+      backdrop-filter: blur(0.3px);
+    }
+    .cassette-door.is-open {
+      transform: rotateY(-68deg);
+      cursor: pointer;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.35), 18px 0 32px rgba(0,0,0,0.72);
+    }
+
+    /* 共通カセット本体（16:10） */
+    .cassette-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 0.75rem;
+      background: linear-gradient(180deg, #2f3339 0%, #22252a 52%, #17191d 100%);
+      border: 2px solid #0e1013;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.22);
+      padding: 6px 6px 0 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      overflow: hidden;
+    }
+    .cassette-screw {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #525866 0%, #22252b 75%);
+      border: 1px solid #050608;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .cassette-screw.tl { top: 4px; left: 4px; }
+    .cassette-screw.tr { top: 4px; right: 4px; }
+    .cassette-screw.bl { bottom: 4px; left: 4px; }
+    .cassette-screw.br { bottom: 4px; right: 4px; }
+
+    .cassette-label-card {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 0.4rem;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,0.45);
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .cassette-label-band { height: 10px; width: 100%; flex-shrink: 0; }
+    .cassette-header-row {
+      padding: 2px 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .cassette-side-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+      font-size: 8px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .cassette-window {
+      margin: 2px 10px;
+      height: 44%;
+      min-height: 30px;
+      background: #141517;
+      border-radius: 0.3rem;
+      border: 1px solid #262626;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.95);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+    }
+    .cassette-tape-line {
+      position: absolute;
+      bottom: 4px;
+      left: 16px;
+      right: 16px;
+      height: 2px;
+      background: #3b261b;
+    }
+    .cassette-reel-slot {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .cassette-tape-roll {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      background: #3a2318;
+      border: 1px solid #22140d;
+      box-shadow: inset 0 0 6px rgba(0,0,0,0.7);
+      transition: width 0.15s ease, height 0.15s ease;
+    }
+    .cassette-reel-hub {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      min-height: 24px;
+      aspect-ratio: 1 / 1;
+      border-radius: 9999px;
+      background: #e5e7eb;
+      border: 2px solid #737373;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      flex-shrink: 0;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    .cassette-reel-inner {
+      position: relative;
+      width: 12px;
+      height: 12px;
+      min-width: 12px;
+      min-height: 12px;
+      border-radius: 9999px;
+      background: #141517;
+      flex-shrink: 0;
+    }
+    .cassette-spoke {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 2px;
+      height: 12px;
+      margin-left: -1px;
+      margin-top: -6px;
+      background: #e5e7eb;
+      border-radius: 1px;
+      transform-origin: center center;
+    }
+    .cassette-spoke.s1 { transform: rotate(0deg); }
+    .cassette-spoke.s2 { transform: rotate(60deg); }
+    .cassette-spoke.s3 { transform: rotate(-60deg); }
+    .cassette-hub-hole {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      background: #141517;
+      z-index: 2;
+    }
+    .cassette-footer-row {
+      padding: 0 8px 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 7px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .cassette-head-trapezoid {
+      margin: 0 auto;
+      width: 62%;
+      height: 11px;
+      background: #121417;
+      border-radius: 4px 4px 0 0;
+      border-top: 1px solid rgba(115,115,115,0.7);
+      border-left: 1px solid rgba(115,115,115,0.7);
+      border-right: 1px solid rgba(115,115,115,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    /* 3D A面/B面フリップ用スタイル */
+    .cassette-3d-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cassette-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform-style: preserve-3d;
+    }
+    .cassette-face-front { transform: translateZ(10px); }
+    .cassette-face-back { transform: rotateY(180deg) translateZ(10px); }
+    .cassette-edge-right, .cassette-edge-left {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      width: 20px;
+      background: linear-gradient(180deg, #1a1d22 0%, #3a3f48 50%, #111317 100%);
+      border: 1px solid #090a0c;
+    }
+    .cassette-edge-right { right: -10px; transform: rotateY(90deg); }
+    .cassette-edge-left { left: -10px; transform: rotateY(-90deg); }
+
+    .cassette-flip-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 15px;
+      border-radius: 3px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1;
+      flex-shrink: 0;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .cassette-flip-handle:hover {
+      background: rgba(30, 41, 59, 0.92);
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .cassette-slot-mount {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .cassette-slot-mount.is-empty { opacity: 0; pointer-events: none; }
+    .cassette-slot-mount.is-ejectable { cursor: grab; }
+    .cassette-rotated-frame {
+      position: relative;
+      width: var(--cassette-base-w, 215px);
+      height: var(--cassette-base-h, 134.375px);
+      transform: rotate(90deg) scale(var(--slot-cassette-scale, 1));
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    @keyframes spinReel { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .reel-spinning-play { animation: spinReel 2.2s linear infinite; }
+    .reel-spinning-ff { animation: spinReel 0.45s linear infinite; }
+    .reel-spinning-rew { animation: spinReel 0.45s linear infinite reverse; }
+
+    .wm-btn {
+      position: relative;
+      background: linear-gradient(180deg, #f3f5f8 0%, #c8cfd9 55%, #9ca4b2 100%);
+      color: #1c2026;
+      border: 1px solid #4a515d;
+      border-top-color: #ffffff;
+      box-shadow: 0 4px 0 #3d434e, 0 6px 10px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.85);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .wm-btn.btn-orange {
+      background: linear-gradient(180deg, #ff965e 0%, #ff6b2b 58%, #d94c14 100%);
+      color: #fff;
+      border-color: #7c2505;
+      border-top-color: #ffc5a3;
+      box-shadow: 0 4px 0 #8a2c09, 0 6px 10px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.55);
+    }
+    .wm-btn:active:not(:disabled), .wm-btn.is-active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #2e333c, 0 2px 4px rgba(0,0,0,0.55), inset 0 2px 5px rgba(0,0,0,0.35);
+    }
+    .wm-btn.btn-play.is-active .btn-led { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .wm-btn.btn-pause.is-active .btn-led { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+    .wm-btn.btn-ff.is-active .btn-led, .wm-btn.btn-rew.is-active .btn-led { background: var(--accent-orange); box-shadow: 0 0 8px var(--accent-orange); }
+    .wm-btn.btn-repeat.repeat-all .btn-led { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+    .wm-btn.btn-repeat.repeat-one .btn-led { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+    .wm-btn.btn-eject.is-active .btn-led { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+    .btn-led { width: 14px; height: 4px; border-radius: 2px; background-color: #2b3038; }
+
+    input[type="range"].retro-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      background: #101318;
+      border-radius: 4px;
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.9);
+      outline: none;
+    }
+    input[type="range"].retro-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f3f4f6 0%, #9ca3af 65%, #374151 100%);
+      border: 2px solid #1f2937;
+      cursor: pointer;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 22px;
+      background: #11151b;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .toggle-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #e5e7eb 0%, #6b7280 100%);
+      transition: transform 0.2s ease;
+    }
+    .toggle-switch.is-on { background: #4f260f; }
+    .toggle-switch.is-on .toggle-knob {
+      transform: translateX(22px);
+      background: linear-gradient(180deg, #ffb085 0%, #ff6b2b 100%);
+    }
+
+    .flying-cassette {
+      position: fixed;
+      z-index: 45;
+      pointer-events: none;
+      transform-origin: center center;
+      box-shadow: 0 26px 50px rgba(0,0,0,0.88);
+      will-change: transform;
+    }
+    .flying-cassette.is-inserting {
+      z-index: 12;
+      position: absolute;
+    }
+
+    .fan-rack-overlay {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 12px max(14px, env(safe-area-inset-bottom));
+      transform: translateY(115%);
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .fan-rack-overlay.is-open { transform: translateY(0%); pointer-events: auto; }
+    .fan-rack-overlay.is-rotated-180 {
+      top: 0;
+      bottom: auto;
+      padding: max(14px, env(safe-area-inset-top)) 12px 0;
+      transform: translateY(-115%) rotate(180deg);
+    }
+    .fan-rack-overlay.is-rotated-180.is-open { transform: translateY(0%) rotate(180deg); }
+
+    .fan-stage {
+      position: relative;
+      width: 100%;
+      max-width: 780px;
+      height: 190px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      touch-action: none;
+    }
+    .fan-card {
+      position: absolute;
+      bottom: 14px;
+      width: 215px;
+      height: 134.375px;
+      aspect-ratio: 16 / 10;
+      transform-origin: 50% 50%;
+      transition: transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1), filter 0.25s ease;
+      cursor: pointer;
+      border-radius: 0.75rem;
+      touch-action: none;
+      will-change: transform;
+    }
+    .fan-card.is-selected { z-index: 60 !important; filter: brightness(1.06); }
+    .fan-card:not(.is-selected) { filter: brightness(0.84); }
+    .fan-card.is-dragging-source { opacity: 0.22; }
+
+    @media (max-width: 480px) {
+      .fan-stage { height: 168px; }
+      .fan-card { width: 185px; height: 115.625px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="appRoot">
+    <main id="walkmanChassis" class="walkman-chassis walkman-blue-metal">
+      <!-- トップカバー -->
+      <div id="walkmanTopCover" class="walkman-top-cover" aria-hidden="true">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="top-cover-screw"></span>
+          <span class="font-brand text-[9px] tracking-[0.22em] text-slate-800/90 font-bold truncate">STEREO CASSETTE PLAYER</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-1">
+          <span class="top-cover-vent"></span><span class="top-cover-vent"></span><span class="top-cover-vent"></span>
+          <span class="top-cover-vent"></span><span class="top-cover-vent"></span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="inline-flex items-center gap-1 text-[8px] font-mono font-bold text-slate-800/80">
+            <span class="top-cover-fs-dot"></span>
+            <span id="topCoverModeLabel">DECK</span>
+          </span>
+          <span class="top-cover-screw"></span>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 flex flex-row overflow-hidden w-full">
+        <!-- 左側メインパネル -->
+        <div class="flex-1 min-w-0 flex flex-col justify-between p-3 sm:p-3.5 gap-2.5 relative">
+          <header class="relative z-20 flex flex-col gap-1.5 shrink-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-brand text-base sm:text-lg font-bold tracking-[0.16em] text-white">MP3 PLAYER</span>
+                <span class="text-[8px] font-bold px-1.5 py-0.5 rounded bg-black/45 text-sky-100 border border-white/20 tracking-wider shrink-0">TPS-L2</span>
+              </div>
+            </div>
+
+            <div class="bg-[#0d1318] rounded-xl px-2.5 py-1.5 border border-white/20 shadow-inner flex flex-col gap-1.5 overflow-hidden">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="tapeCounter" class="font-digital text-2xl sm:text-3xl leading-none text-emerald-400 tracking-[0.05em] shrink-0">0000</span>
+                <div class="w-px h-7 bg-slate-700 shrink-0"></div>
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                  <div class="flex items-center justify-between font-digital text-sm leading-none text-amber-400">
+                    <span id="currentTimeLabel">00:00</span>
+                    <span class="text-slate-600">/</span>
+                    <span id="durationLabel">00:00</span>
+                  </div>
+                  <div class="flex flex-col gap-[3px] min-w-0">
+                    <div class="flex items-center gap-1 min-w-0">
+                      <span class="text-[7px] font-bold text-slate-400 w-2 shrink-0">L</span>
+                      <div id="meterL" class="flex-1 min-w-0 grid gap-[1.5px] h-1.5 overflow-hidden" style="grid-template-columns: repeat(16, minmax(0, 1fr));"></div>
+                    </div>
+                    <div class="flex items-center gap-1 min-w-0">
+                      <span class="text-[7px] font-bold text-slate-400 w-2 shrink-0">R</span>
+                      <div id="meterR" class="flex-1 min-w-0 grid gap-[1.5px] h-1.5 overflow-hidden" style="grid-template-columns: repeat(16, minmax(0, 1fr));"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="h-6 w-full rounded-md bg-[#0a1a14] border border-emerald-500/35 px-2 flex items-center gap-1.5 overflow-hidden shrink-0">
+                <span class="text-[8px] font-mono text-emerald-500/80 shrink-0">♪</span>
+                <span id="nowPlayingLcd" class="font-digital text-sm leading-none text-emerald-300 tracking-wide truncate flex-1">NO TAPE</span>
+                <span id="repeatLcdBadge" class="hidden font-digital text-[11px] px-1 leading-tight rounded bg-cyan-950 text-cyan-300 border border-cyan-500/50 shrink-0">RPT ALL</span>
+                <span id="deckStatusBadge" class="px-1.5 py-0.5 rounded bg-slate-900/80 text-slate-200 font-bold text-[8px] leading-none shrink-0 border border-white/15">停止中</span>
+              </div>
+            </div>
+          </header>
+
+          <!-- カセットベイ -->
+          <section class="cassette-slot-perspective relative flex-1 min-h-0 flex items-center justify-center w-full">
+            <div id="dropZone" class="cassette-bay relative h-full max-h-[390px] aspect-[10/16] max-w-full rounded-2xl border-[3px] border-slate-300/60 p-2 sm:p-2.5 flex items-center justify-center">
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-45 gap-4">
+                <span class="w-9 h-9 rounded-full border-4 border-neutral-700 bg-neutral-900 shadow-inner"></span>
+                <p class="text-[9px] font-mono text-neutral-400 tracking-widest">NO TAPE</p>
+                <span class="w-9 h-9 rounded-full border-4 border-neutral-700 bg-neutral-900 shadow-inner"></span>
+              </div>
+
+              <div id="cassetteBody" class="cassette-slot-mount">
+                <div id="cassetteRotatedFrame" class="cassette-rotated-frame"></div>
+              </div>
+
+              <div id="cassetteDoor" class="cassette-door flex flex-col items-center justify-between py-3 px-2" aria-label="カセットドア">
+                <span class="font-brand text-xs tracking-[0.22em] text-white/90 pointer-events-none">STEREO</span>
+                <div class="flex flex-col items-center gap-1 pointer-events-none opacity-85">
+                  <svg class="w-5 h-7 text-white" viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 28V6M12 6l-6 7M12 6l6 7" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="text-[8px] font-mono text-white bg-black/55 px-2 py-0.5 rounded-full border border-white/25 whitespace-nowrap">USE EJECT</span>
+                </div>
+                <span class="text-[8px] font-brand tracking-[0.18em] text-white/70 pointer-events-none">AUTO STOP</span>
+              </div>
+
+              <div id="convertingOverlay" class="hidden absolute inset-0 bg-black/90 backdrop-blur-sm z-30 rounded-2xl flex flex-col items-center justify-center p-4 text-center">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+                  <span class="font-bold text-orange-400 text-xs">記録中...</span>
+                </div>
+                <p id="convertingFileName" class="text-[10px] text-neutral-300 mb-3 max-w-[160px] truncate"></p>
+                <div class="w-full max-w-[140px] h-2 bg-neutral-900 rounded-full overflow-hidden border border-neutral-700">
+                  <div id="convertingProgressBar" class="h-full w-0 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400 transition-all duration-100"></div>
+                </div>
+                <p id="convertingStatusText" class="text-[9px] font-mono text-neutral-400 mt-1.5">準備中...</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 下部シークバー & VOL & TAPE MODE -->
+          <footer class="flex flex-col gap-1.5 shrink-0">
+            <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" class="retro-slider" aria-label="再生位置" />
+            <div class="flex items-center gap-2.5 bg-black/30 rounded-xl px-2.5 py-1.5 border border-white/15">
+              <div class="flex-1 flex flex-col gap-0.5 min-w-0">
+                <div class="flex items-center justify-between text-[9px] text-slate-200 font-bold">
+                  <span>VOL</span>
+                  <span id="volumeValue" class="font-mono text-amber-300">80%</span>
+                </div>
+                <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.8" class="retro-slider" aria-label="音量" />
+              </div>
+              <div class="w-px h-6 bg-white/20 shrink-0"></div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex flex-col leading-tight text-right">
+                  <span class="text-[8px] font-bold text-slate-100">TAPE</span>
+                  <span id="tapeModeMiniLabel" class="text-[7px] text-slate-300">OFF</span>
+                </div>
+                <button id="tapeModeToggle" type="button" class="toggle-switch" role="switch" aria-checked="false" aria-label="カセット音質モード">
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+            </div>
+          </footer>
+        </div>
+
+        <!-- 右側シルバーサイドパネル -->
+        <aside class="walkman-silver-metal w-[76px] sm:w-[88px] shrink-0 border-l-2 border-slate-500/80 px-2 py-2.5 flex flex-col justify-between items-stretch gap-1.5">
+          <div class="flex flex-col gap-1.5">
+            <button id="btnPlay" type="button" class="wm-btn btn-orange btn-play rounded-lg py-2 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span class="text-[8px] font-bold tracking-wider">PLAY</span>
+            </button>
+            <button id="btnPause" type="button" class="wm-btn btn-pause rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span class="text-[8px] font-bold tracking-wider">PAUSE</span>
+            </button>
+            <button id="btnRew" type="button" class="wm-btn btn-rew rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+              <span class="text-[8px] font-bold tracking-wider">REW</span>
+            </button>
+            <button id="btnFf" type="button" class="wm-btn btn-ff rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+              <span class="text-[8px] font-bold tracking-wider">FF</span>
+            </button>
+            <button id="btnStop" type="button" class="wm-btn rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
+              <span class="text-[8px] font-bold tracking-wider">STOP</span>
+            </button>
+            <button id="btnRepeat" type="button" class="wm-btn btn-repeat rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                <path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14"/>
+                <path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/>
+              </svg>
+              <span id="repeatBtnLabel" class="text-[8px] font-bold tracking-wider">RPT</span>
+            </button>
+            <button id="btnEject" type="button" class="wm-btn btn-eject mt-3 rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M5 17h14v2H5zm7-12L5.33 15h13.34z"/></svg>
+              <span class="text-[8px] font-bold tracking-wider">EJECT</span>
+            </button>
+          </div>
+          <div class="w-full h-px bg-slate-500/40"></div>
+          <div class="flex flex-col gap-1.5">
+            <label class="wm-btn rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+              </svg>
+              <span class="text-[8px] font-bold tracking-wider text-orange-700">ADD</span>
+              <input id="fileInput" type="file" accept=".mp3,.xmp3,audio/*" multiple class="hidden" />
+            </label>
+            <button id="btnRotate" type="button" class="wm-btn rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                <path d="M21 12a9 9 0 11-2.64-6.36" stroke-linecap="round"/><path d="M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="text-[8px] font-bold tracking-wider text-sky-800">180°</span>
+            </button>
+            <button id="btnFullscreen" type="button" class="wm-btn rounded-lg py-1.5 flex flex-col items-center justify-center gap-0.5">
+              <span class="btn-led"></span>
+              <svg class="w-3.5 h-3.5 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="fullscreenBtnLabel" class="text-[8px] font-bold tracking-wider text-emerald-800">FULL</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- ファン型カセットラック -->
+  <aside id="fanRackOverlay" class="fan-rack-overlay" aria-label="ファン型カセットラック">
+    <div id="fanStage" class="fan-stage"></div>
+    <div class="mt-3 relative z-[70] flex items-center gap-2 flex-wrap justify-center">
+      <button id="editSelectedBtn" type="button" class="px-3.5 py-2 rounded-full bg-slate-800 hover:bg-slate-700 border border-amber-400/60 text-amber-200 text-xs font-bold shadow-lg">編集</button>
+      <button id="deleteSelectedBtn" type="button" class="px-3.5 py-2 rounded-full bg-red-900/90 hover:bg-red-800 border border-red-400/60 text-red-100 text-xs font-bold shadow-lg">破棄</button>
+      <button id="openPlaylistModalBtn" type="button" class="px-3.5 py-2 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg">＋ MIXTAPE</button>
+      <label class="px-3.5 py-2 rounded-full bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shadow-lg cursor-pointer">
+        ＋ 曲追加
+        <input id="rackFileInput" type="file" accept=".mp3,.xmp3,audio/*" multiple class="hidden" />
+      </label>
+      <button id="closeRackBtn" type="button" class="px-4 py-2 rounded-full bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-bold shadow-lg">閉じる</button>
+    </div>
+  </aside>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-neutral-900/95 border border-neutral-700 text-xs text-neutral-100 shadow-2xl transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none whitespace-nowrap"></div>
+
+  <!-- ラベル編集モーダル -->
+  <div id="editModal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-2xl bg-[#22252a] border border-neutral-700 p-4 shadow-2xl max-h-[90dvh] overflow-y-auto overflow-x-hidden">
+      <div class="flex items-center justify-between mb-2.5">
+        <h3 class="text-sm font-bold text-neutral-100">カセットラベルを編集</h3>
+        <div class="flex rounded-lg overflow-hidden border border-neutral-700 text-[10px] font-bold">
+          <button id="editSideATab" type="button" class="px-2.5 py-1 bg-orange-600 text-white">A面</button>
+          <button id="editSideBTab" type="button" class="px-2.5 py-1 bg-neutral-800 text-neutral-300">B面</button>
+        </div>
+      </div>
+
+      <label class="block text-[10px] font-bold text-neutral-400 mb-1">タイトル</label>
+      <input id="editTitleInput" type="text" maxlength="40" class="w-full px-3 py-2 rounded-lg bg-[#141618] border border-neutral-700 text-neutral-100 text-sm focus:outline-none focus:border-orange-500 mb-2.5" placeholder="曲名を入力" />
+
+      <label class="block text-[10px] font-bold text-neutral-400 mb-1">アーティスト名</label>
+      <input id="editArtistInput" type="text" maxlength="40" class="w-full px-3 py-2 rounded-lg bg-[#141618] border border-neutral-700 text-neutral-100 text-sm focus:outline-none focus:border-orange-500 mb-3" placeholder="アーティスト名を入力" />
+
+      <label class="block text-[10px] font-bold text-neutral-400 mb-1">フォント &amp; 文字色</label>
+      <div class="flex items-center gap-2 mb-3">
+        <select id="editFontSelect" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[#141618] border border-neutral-700 text-neutral-100 text-xs focus:outline-none">
+          <option value="handwriting">手書き風</option>
+          <option value="gothic">ゴシック</option>
+          <option value="digital">デジタル</option>
+          <option value="brand">ブランド</option>
+        </select>
+        <input id="editTextColorInput" type="color" value="#171717" class="w-8 h-7 bg-transparent border border-neutral-700 rounded cursor-pointer p-0 shrink-0" />
+        <button id="editResetTextColorBtn" type="button" class="px-2 py-1 rounded bg-neutral-700 text-[10px] text-neutral-200 font-bold shrink-0">自動</button>
+      </div>
+
+      <label class="block text-[10px] font-bold text-neutral-400 mb-1">テーマカラー</label>
+      <div id="editColorPalette" class="flex flex-wrap gap-2 mb-3"></div>
+
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <label class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#141618] border border-neutral-700 text-[10px] text-neutral-300 cursor-pointer">
+          <span>背景色</span>
+          <input id="editCustomBgInput" type="color" value="#f4ead5" class="w-6 h-5 bg-transparent border-0 cursor-pointer p-0" />
+        </label>
+        <label class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#141618] border border-neutral-700 text-[10px] text-neutral-300 cursor-pointer">
+          <span>帯の色</span>
+          <input id="editCustomBandInput" type="color" value="#e04f3e" class="w-6 h-5 bg-transparent border-0 cursor-pointer p-0" />
+        </label>
+      </div>
+
+      <div class="bg-[#141618] border border-neutral-700 rounded-lg p-2.5 mb-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-[10px] font-bold text-neutral-300">ラベル背景画像</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label class="px-2 py-1 rounded bg-sky-700 hover:bg-sky-600 text-white text-[10px] font-bold cursor-pointer whitespace-nowrap">
+              画像選択
+              <input id="editLabelImageInput" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="editClearImageBtn" type="button" class="hidden px-2 py-1 rounded bg-neutral-700 hover:bg-neutral-600 text-neutral-200 text-[10px] font-bold whitespace-nowrap">解除</button>
+          </div>
+        </div>
+        <div id="editLabelImagePreview" class="hidden h-12 w-full rounded bg-cover bg-center border border-neutral-600"></div>
+      </div>
+
+      <div id="editTracksSection" class="hidden w-full min-w-0 bg-[#141618] border border-neutral-700 rounded-lg p-2.5 mb-3">
+        <div class="flex flex-col gap-1.5 mb-2">
+          <span id="editTracksLabel" class="text-[10px] font-bold text-amber-300 leading-tight">収録曲の順番（≡で並び替え・×で削除）</span>
+          <div id="editAddTrackActions" class="hidden flex items-center flex-wrap gap-1.5">
+            <label class="cursor-pointer px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white text-[9px] font-bold whitespace-nowrap shrink-0">
+              ＋ ファイル
+              <input id="editAddTrackInput" type="file" accept=".mp3,.xmp3,audio/*" class="hidden" />
+            </label>
+            <button id="editAddFromExistingBtn" type="button" class="px-2 py-1 rounded bg-sky-700 hover:bg-sky-600 text-white text-[9px] font-bold whitespace-nowrap shrink-0">
+              ＋ 既存から
+            </button>
+          </div>
+        </div>
+        <div id="editExistingPicker" class="hidden mb-2 p-2 rounded bg-[#1b1f24] border border-sky-500/40 max-h-32 overflow-y-auto flex flex-col gap-1"></div>
+        <div id="editTrackOrderList" class="flex flex-col gap-1 max-h-56 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button id="editCancelBtn" type="button" class="px-3.5 py-2 rounded-lg bg-neutral-700 hover:bg-neutral-600 text-xs font-bold text-neutral-200">キャンセル</button>
+        <button id="editSaveBtn" type="button" class="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-bold text-white">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 破棄確認モーダル -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-2xl bg-[#22252a] border border-red-900/60 p-4 shadow-2xl">
+      <h3 class="text-sm font-bold text-red-400 mb-2">カセットを破棄しますか？</h3>
+      <p id="deleteTargetName" class="text-xs text-neutral-300 mb-4 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="deleteCancelBtn" type="button" class="px-3.5 py-2 rounded-lg bg-neutral-700 text-xs font-bold text-neutral-200">キャンセル</button>
+        <button id="deleteConfirmBtn" type="button" class="px-3.5 py-2 rounded-lg bg-red-600 text-xs font-bold text-white">破棄する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- プレイリスト（MIXTAPE）作成モーダル -->
+  <div id="playlistModal" class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-[#22252a] border border-neutral-700 p-4 shadow-2xl max-h-[85dvh] flex flex-col overflow-x-hidden">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-amber-400">♫ MIXTAPE 作成</h3>
+        <button id="playlistCloseBtn" type="button" class="text-neutral-400 text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="overflow-y-auto flex flex-col gap-3 pr-0.5">
+        <input id="playlistTitleInput" type="text" maxlength="40" class="w-full px-3 py-2 rounded-lg bg-[#141618] border border-neutral-700 text-neutral-100 text-sm focus:outline-none focus:border-amber-500" placeholder="MIXTAPE タイトル（A面）" />
+        <div id="playlistColorPalette" class="flex flex-wrap gap-2"></div>
+
+        <div class="w-full min-w-0 bg-[#181a1e] border border-neutral-700 rounded-xl p-2.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-bold text-neutral-200 truncate">ファイルから追加（A面）</span>
+            <label class="cursor-pointer px-2.5 py-1 rounded bg-amber-600 text-white text-[10px] font-bold whitespace-nowrap shrink-0">
+              ＋ 選択
+              <input id="playlistFileInput" type="file" accept=".mp3,.xmp3,audio/*" multiple class="hidden" />
+            </label>
+          </div>
+          <div id="playlistPendingFiles" class="text-[11px] text-neutral-400 max-h-20 overflow-y-auto">未選択</div>
+        </div>
+
+        <div class="w-full min-w-0 bg-[#181a1e] border border-neutral-700 rounded-xl p-2.5">
+          <span class="block text-xs font-bold text-neutral-200 mb-1.5">既存カセットから選択（A面）</span>
+          <div id="playlistExistingChecks" class="flex flex-col gap-1 max-h-28 overflow-y-auto"></div>
+        </div>
+
+        <div class="w-full min-w-0 bg-[#181a1e] border border-amber-500/40 rounded-xl p-2.5">
+          <span class="block text-xs font-bold text-amber-300 mb-1.5">収録曲の順番（≡で並び替え・×で削除）</span>
+          <div id="playlistOrderList" class="flex flex-col gap-1 max-h-48 overflow-y-auto text-[11px] text-neutral-400">未選択</div>
+        </div>
+
+        <div class="w-full min-w-0 bg-[#181a1e] border border-sky-500/40 rounded-xl p-2.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-bold text-sky-300 truncate">B面の曲（任意・裏返し可）</span>
+            <label class="cursor-pointer px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold whitespace-nowrap shrink-0">
+              ＋ ファイル
+              <input id="playlistSideBFileInput" type="file" accept=".mp3,.xmp3,audio/*" multiple class="hidden" />
+            </label>
+          </div>
+          <input id="playlistSideBTitleInput" type="text" maxlength="40" class="w-full px-2.5 py-1.5 rounded-lg bg-[#141618] border border-neutral-700 text-neutral-100 text-xs focus:outline-none focus:border-sky-500 mb-1.5" placeholder="B面タイトル（未入力時は A面タイトル (Side B)）" />
+          <div class="bg-[#141618] border border-neutral-700/80 rounded-lg p-2 mb-1.5">
+            <span class="block text-[10px] font-bold text-neutral-300 mb-1">既存カセットから選択（B面）</span>
+            <div id="playlistSideBExistingChecks" class="flex flex-col gap-1 max-h-24 overflow-y-auto"></div>
+          </div>
+          <div id="playlistSideBOrderList" class="flex flex-col gap-1 max-h-36 overflow-y-auto text-[11px] text-neutral-400">未選択（B面なし）</div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 mt-2 border-t border-neutral-700">
+        <button id="playlistCancelBtn" type="button" class="px-3.5 py-2 rounded-lg bg-neutral-700 text-xs font-bold text-neutral-200">キャンセル</button>
+        <button id="playlistCreateBtn" type="button" class="px-3.5 py-2 rounded-lg bg-orange-600 text-xs font-bold text-white">作成する</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audioElement" preload="metadata" crossorigin="anonymous"></audio>
+
+  <script>
+    const DB_NAME = 'RetroWalkmanDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'cassettes';
+
+    const LABEL_THEMES = [
+      { id: 'cream', name: 'クリーム', bg: '#f4ead5', band: '#e04f3e' },
+      { id: 'red', name: 'レッド', bg: '#fbe3df', band: '#d63031' },
+      { id: 'blue', name: 'ブルー', bg: '#e3f0fc', band: '#2980b9' },
+      { id: 'yellow', name: 'イエロー', bg: '#fdf4d1', band: '#e6a100' },
+      { id: 'green', name: 'グリーン', bg: '#e1f5e6', band: '#27ae60' },
+      { id: 'dark', name: 'ブラック', bg: '#2c3036', band: '#ff6b2b' },
+    ];
+
+    const state = {
+      cassettes: [],
+      currentIndex: -1,
+      fanSelectedIndex: 0,
+      hiddenCassetteId: null,
+      lockedVisiblePos: null,
+      currentTrackIndex: 0,
+      isPlaying: false,
+      isPaused: false,
+      isEjected: false,
+      isDoorOpen: false,
+      isAnimating: false,
+      isTapeMode: false,
+      isRotated: false,
+      repeatMode: 'off',
+      seekMode: null,
+      seekInterval: null,
+      lastFfTap: 0,
+      lastRewTap: 0,
+      editingId: null,
+      editingSide: 'A',
+      selectedEditTheme: 'cream',
+      editUseCustomColor: false,
+      editCustomBg: '#f4ead5',
+      editCustomBand: '#e04f3e',
+      editFontFamily: 'handwriting',
+      editCustomTextColor: null,
+      editLabelImage: null,
+      editTracksDraft: [],
+      deletingId: null,
+      selectedPlaylistTheme: 'yellow',
+      playlistPendingTracks: [],
+      playlistDraftTracks: [],
+      playlistSideBPendingTracks: [],
+      playlistSideBTracks: [],
+    };
+
+    // Web Audio API
+    let audioCtx = null, sourceNode = null, dryGain = null, wetGain = null;
+    let lowpassFilter = null, shaperNode = null, noiseGain = null, noiseSource = null;
+    let masterGain = null, analyserL = null, analyserR = null, splitterNode = null, meterAnimationId = null;
+
+    // DOM参照
+    const audioEl = document.getElementById('audioElement');
+    const walkmanChassis = document.getElementById('walkmanChassis');
+    const dropZone = document.getElementById('dropZone');
+    const cassetteBody = document.getElementById('cassetteBody');
+    const cassetteRotatedFrame = document.getElementById('cassetteRotatedFrame');
+    const cassetteDoor = document.getElementById('cassetteDoor');
+    const tapeCounter = document.getElementById('tapeCounter');
+    const currentTimeLabel = document.getElementById('currentTimeLabel');
+    const durationLabel = document.getElementById('durationLabel');
+    const nowPlayingLcd = document.getElementById('nowPlayingLcd');
+    const deckStatusBadge = document.getElementById('deckStatusBadge');
+    const repeatLcdBadge = document.getElementById('repeatLcdBadge');
+    const repeatBtnLabel = document.getElementById('repeatBtnLabel');
+    const seekBar = document.getElementById('seekBar');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volumeValue = document.getElementById('volumeValue');
+    const tapeModeToggle = document.getElementById('tapeModeToggle');
+    const tapeModeMiniLabel = document.getElementById('tapeModeMiniLabel');
+
+    const fanRackOverlay = document.getElementById('fanRackOverlay');
+    const fanStage = document.getElementById('fanStage');
+    const editSelectedBtn = document.getElementById('editSelectedBtn');
+    const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+    const closeRackBtn = document.getElementById('closeRackBtn');
+
+    const btnRew = document.getElementById('btnRew');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnPause = document.getElementById('btnPause');
+    const btnStop = document.getElementById('btnStop');
+    const btnFf = document.getElementById('btnFf');
+    const btnEject = document.getElementById('btnEject');
+    const btnRepeat = document.getElementById('btnRepeat');
+    const btnRotate = document.getElementById('btnRotate');
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const fullscreenBtnLabel = document.getElementById('fullscreenBtnLabel');
+    const topCoverModeLabel = document.getElementById('topCoverModeLabel');
+    const fileInput = document.getElementById('fileInput');
+    const rackFileInput = document.getElementById('rackFileInput');
+
+    const convertingOverlay = document.getElementById('convertingOverlay');
+    const convertingFileName = document.getElementById('convertingFileName');
+    const convertingProgressBar = document.getElementById('convertingProgressBar');
+    const convertingStatusText = document.getElementById('convertingStatusText');
+    const toastEl = document.getElementById('toast');
+
+    const editModal = document.getElementById('editModal');
+    const editSideATab = document.getElementById('editSideATab');
+    const editSideBTab = document.getElementById('editSideBTab');
+    const editTitleInput = document.getElementById('editTitleInput');
+    const editArtistInput = document.getElementById('editArtistInput');
+    const editFontSelect = document.getElementById('editFontSelect');
+    const editTextColorInput = document.getElementById('editTextColorInput');
+    const editResetTextColorBtn = document.getElementById('editResetTextColorBtn');
+    const editColorPalette = document.getElementById('editColorPalette');
+    const editCustomBgInput = document.getElementById('editCustomBgInput');
+    const editCustomBandInput = document.getElementById('editCustomBandInput');
+    const editLabelImageInput = document.getElementById('editLabelImageInput');
+    const editClearImageBtn = document.getElementById('editClearImageBtn');
+    const editLabelImagePreview = document.getElementById('editLabelImagePreview');
+    const editTracksSection = document.getElementById('editTracksSection');
+    const editTracksLabel = document.getElementById('editTracksLabel');
+    const editAddTrackActions = document.getElementById('editAddTrackActions');
+    const editAddTrackInput = document.getElementById('editAddTrackInput');
+    const editAddFromExistingBtn = document.getElementById('editAddFromExistingBtn');
+    const editExistingPicker = document.getElementById('editExistingPicker');
+    const editTrackOrderList = document.getElementById('editTrackOrderList');
+    const editCancelBtn = document.getElementById('editCancelBtn');
+    const editSaveBtn = document.getElementById('editSaveBtn');
+
+    const deleteModal = document.getElementById('deleteModal');
+    const deleteTargetName = document.getElementById('deleteTargetName');
+    const deleteCancelBtn = document.getElementById('deleteCancelBtn');
+    const deleteConfirmBtn = document.getElementById('deleteConfirmBtn');
+
+    const openPlaylistModalBtn = document.getElementById('openPlaylistModalBtn');
+    const playlistModal = document.getElementById('playlistModal');
+    const playlistCloseBtn = document.getElementById('playlistCloseBtn');
+    const playlistCancelBtn = document.getElementById('playlistCancelBtn');
+    const playlistCreateBtn = document.getElementById('playlistCreateBtn');
+    const playlistTitleInput = document.getElementById('playlistTitleInput');
+    const playlistColorPalette = document.getElementById('playlistColorPalette');
+    const playlistFileInput = document.getElementById('playlistFileInput');
+    const playlistPendingFiles = document.getElementById('playlistPendingFiles');
+    const playlistExistingChecks = document.getElementById('playlistExistingChecks');
+    const playlistOrderList = document.getElementById('playlistOrderList');
+    const playlistSideBFileInput = document.getElementById('playlistSideBFileInput');
+    const playlistSideBTitleInput = document.getElementById('playlistSideBTitleInput');
+    const playlistSideBExistingChecks = document.getElementById('playlistSideBExistingChecks');
+    const playlistSideBOrderList = document.getElementById('playlistSideBOrderList');
+
+    // ユーティリティ
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    function showToast(msg) {
+      // 操作時のトーストメッセージ表示を無効化
+      return;
+    }
+    function getThemeById(id) {
+      return LABEL_THEMES.find((t) => t.id === id) || LABEL_THEMES[0];
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+    // 名前順ソート（通常カセット先、ミックスカセット後）
+    function sortCassettes() {
+      const currentId = state.currentIndex >= 0 ? state.cassettes[state.currentIndex]?.id : null;
+      const selectedId = state.fanSelectedIndex >= 0 ? state.cassettes[state.fanSelectedIndex]?.id : null;
+      state.cassettes.sort((a, b) => {
+        if (!!a.isPlaylist !== !!b.isPlaylist) return a.isPlaylist ? 1 : -1;
+        return (a.title || '').localeCompare(b.title || '', 'ja', { numeric: true, sensitivity: 'base' });
+      });
+      if (currentId) {
+        const idx = state.cassettes.findIndex((t) => t.id === currentId);
+        state.currentIndex = idx;
+      }
+      if (selectedId) {
+        const sIdx = state.cassettes.findIndex((t) => t.id === selectedId);
+        if (sIdx !== -1) state.fanSelectedIndex = sIdx;
+      }
+    }
+
+    function getSideData(tape, side = tape?.currentSide || 'A') {
+      if (!tape) return null;
+      if (side === 'B' && tape.sideB) {
+        return {
+          title: tape.sideB.title || `${tape.title} (Side B)`,
+          artist: tape.sideB.artist || '',
+          themeId: tape.sideB.themeId || tape.themeId,
+          customBg: tape.sideB.customBg || null,
+          customBand: tape.sideB.customBand || null,
+          fontFamily: tape.sideB.fontFamily || tape.fontFamily || 'handwriting',
+          customTextColor: tape.sideB.customTextColor || null,
+          labelImage: tape.sideB.labelImage || null,
+          tracks: tape.sideB.tracks || [],
+          side: 'B',
+        };
+      }
+      return {
+        title: tape.title,
+        artist: tape.artist || '',
+        themeId: tape.themeId,
+        customBg: tape.customBg || null,
+        customBand: tape.customBand || null,
+        fontFamily: tape.fontFamily || 'handwriting',
+        customTextColor: tape.customTextColor || null,
+        labelImage: tape.labelImage || null,
+        tracks: tape.tracks || [],
+        side: 'A',
+      };
+    }
+
+    function hasSideB(tape) {
+      return !!(tape && tape.sideB && Array.isArray(tape.sideB.tracks) && tape.sideB.tracks.length > 0);
+    }
+
+    // IndexedDB
+    function openCassetteDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('IndexedDB unsupported'));
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveCassetteToDB(tape) {
+      try {
+        const db = await openCassetteDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const record = {
+          id: tape.id,
+          title: tape.title,
+          artist: tape.artist || '',
+          format: tape.format,
+          themeId: tape.themeId,
+          customBg: tape.customBg || null,
+          customBand: tape.customBand || null,
+          fontFamily: tape.fontFamily || 'handwriting',
+          customTextColor: tape.customTextColor || null,
+          labelImage: tape.labelImage || null,
+          isPlaylist: !!tape.isPlaylist,
+          currentSide: tape.currentSide || 'A',
+          progress: tape.progress || 0,
+          blob: tape.blob || null,
+          tracks: (tape.tracks || []).map((tr) => ({ title: tr.title, format: tr.format, blob: tr.blob || null })),
+          sideB: tape.sideB ? {
+            title: tape.sideB.title || '',
+            artist: tape.sideB.artist || '',
+            themeId: tape.sideB.themeId || tape.themeId,
+            customBg: tape.sideB.customBg || null,
+            customBand: tape.sideB.customBand || null,
+            fontFamily: tape.sideB.fontFamily || 'handwriting',
+            customTextColor: tape.sideB.customTextColor || null,
+            labelImage: tape.sideB.labelImage || null,
+            tracks: (tape.sideB.tracks || []).map((tr) => ({ title: tr.title, format: tr.format, blob: tr.blob || null })),
+          } : null,
+          savedAt: Date.now(),
+        };
+        store.put(record);
+        await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      } catch (err) { console.warn('DB save failed:', err); }
+    }
+
+    async function deleteCassetteFromDB(id) {
+      try {
+        const db = await openCassetteDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      } catch (err) { console.warn('DB delete failed:', err); }
+    }
+
+    async function loadAllCassettesFromDB() {
+      try {
+        const db = await openCassetteDB();
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        const records = await new Promise((res, rej) => { req.onsuccess = () => res(req.result || []); req.onerror = () => rej(req.error); });
+        return records.map((rec) => {
+          const tracks = (rec.tracks || []).filter((tr) => tr.blob).map((tr) => ({
+            title: tr.title, format: tr.format, blob: tr.blob, url: URL.createObjectURL(tr.blob),
+          }));
+          const sideBTracks = (rec.sideB?.tracks || []).filter((tr) => tr.blob).map((tr) => ({
+            title: tr.title, format: tr.format, blob: tr.blob, url: URL.createObjectURL(tr.blob),
+          }));
+          const url = rec.blob ? URL.createObjectURL(rec.blob) : (tracks[0]?.url || null);
+          if (!url) return null;
+          return {
+            id: rec.id, title: rec.title, artist: rec.artist || '', url, blob: rec.blob || null,
+            format: rec.format, themeId: rec.themeId, customBg: rec.customBg || null, customBand: rec.customBand || null,
+            fontFamily: rec.fontFamily || 'handwriting', customTextColor: rec.customTextColor || null,
+            labelImage: rec.labelImage || null, isPlaylist: !!rec.isPlaylist, currentSide: rec.currentSide || 'A',
+            tracks,
+            sideB: rec.sideB ? { ...rec.sideB, tracks: sideBTracks } : null,
+            progress: rec.progress || 0,
+          };
+        }).filter(Boolean);
+      } catch (err) { console.warn('DB load failed:', err); return []; }
+    }
+
+    function getCassetteBaseSize() {
+      const baseW = window.innerWidth <= 480 ? 185 : 215;
+      return { baseW, baseH: baseW / 1.6 };
+    }
+
+    function syncSlotCassetteSize() {
+      const { baseW, baseH } = getCassetteBaseSize();
+      const rect = dropZone.getBoundingClientRect();
+      const innerW = Math.max(80, rect.width - 18);
+      const innerH = Math.max(120, rect.height - 18);
+      const scale = Math.min(innerH / baseW, innerW / baseH);
+      cassetteRotatedFrame.style.setProperty('--cassette-base-w', `${baseW}px`);
+      cassetteRotatedFrame.style.setProperty('--cassette-base-h', `${baseH}px`);
+      cassetteRotatedFrame.style.setProperty('--slot-cassette-scale', String(scale));
+    }
+
+    function buildCassetteMarkup(tape, options = {}) {
+      const { isSlot = false, progress = 0, side = tape.currentSide || 'A' } = options;
+      const sd = getSideData(tape, side);
+      const theme = getThemeById(sd.themeId);
+      const labelBg = sd.customBg || theme.bg;
+      const labelBand = sd.customBand || theme.band;
+      const hasImage = !!sd.labelImage;
+      const isDark = !hasImage && (sd.customBg ? false : sd.themeId === 'dark');
+      const c = Math.max(0, Math.min(1, progress));
+      const leftSize = Math.round(36 - 12 * c);
+      const rightSize = Math.round(24 + 12 * c);
+
+      const defaultTitleColor = hasImage ? '#ffffff' : (isDark ? '#f3f4f6' : '#171717');
+      const titleColor = sd.customTextColor || defaultTitleColor;
+      const metaColor = sd.customTextColor || (hasImage ? '#f3f4f6' : (isDark ? '#e5e7eb' : '#171717'));
+      const footerColor = sd.customTextColor || (hasImage ? 'rgba(255,255,255,0.92)' : (isDark ? 'rgba(212,212,216,0.8)' : 'rgba(38,38,38,0.8)'));
+      const textShadowStyle = hasImage ? 'text-shadow:0 1px 3px rgba(0,0,0,0.9);' : '';
+      const sideBadgeBg = (isDark || hasImage) ? '#f3f4f6' : '#171717';
+      const sideBadgeText = (isDark || hasImage) ? '#171717' : '#ffffff';
+      const fontClass = `font-${sd.fontFamily || 'handwriting'}`;
+
+      const isMix = !!tape.isPlaylist;
+      const footerLeft = isMix ? `${sd.tracks.length} TRACKS` : (sd.artist || 'HIGH BIAS CrO2');
+      const footerRight = isMix ? `${sd.tracks.length} TRK` : tape.format;
+      const labelBgStyle = hasImage
+        ? `background-color:${labelBg};background-image:linear-gradient(rgba(0,0,0,0.38),rgba(0,0,0,0.38)),url('${sd.labelImage}');background-size:cover;background-position:center;`
+        : `background-color:${labelBg};`;
+
+      const idLeftRoll = isSlot ? 'id="leftTapeRoll"' : '';
+      const idRightRoll = isSlot ? 'id="rightTapeRoll"' : '';
+      const idLeftReel = isSlot ? 'id="leftReel"' : '';
+      const idRightReel = isSlot ? 'id="rightReel"' : '';
+
+      return `
+        <div class="cassette-shell">
+          <span class="cassette-screw tl"></span><span class="cassette-screw tr"></span>
+          <span class="cassette-screw bl"></span><span class="cassette-screw br"></span>
+          <div class="cassette-label-card" style="${labelBgStyle}">
+            <div class="cassette-label-band" style="background-color:${labelBand};"></div>
+            <div class="cassette-header-row">
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="cassette-side-badge" style="background-color:${sideBadgeBg};color:${sideBadgeText};">${side}</span>
+                <span class="text-[7px] font-bold opacity-80" style="color:${metaColor};${textShadowStyle}">C60</span>
+              </div>
+              <span class="${fontClass} text-[11px] font-bold truncate text-center flex-1" style="color:${titleColor};${textShadowStyle}">${escapeHtml(sd.title)}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${isMix ? '<span class="text-[7px] font-bold px-1 rounded bg-neutral-900 text-amber-300 shrink-0 border border-amber-400/40">MIX</span>' : ''}
+                ${(!isSlot && hasSideB(tape)) ? '<button type="button" class="cassette-flip-handle" title="ドラッグして裏返す">⇄</button>' : ''}
+              </div>
+            </div>
+            <div class="cassette-window">
+              <div class="cassette-tape-line"></div>
+              <div class="cassette-reel-slot">
+                <div ${idLeftRoll} class="cassette-tape-roll" style="width:${leftSize}px;height:${leftSize}px;"></div>
+                <div ${idLeftReel} class="cassette-reel-hub">
+                  <div class="cassette-reel-inner">
+                    <span class="cassette-spoke s1"></span>
+                    <span class="cassette-spoke s2"></span>
+                    <span class="cassette-spoke s3"></span>
+                    <span class="cassette-hub-hole"></span>
+                  </div>
+                </div>
+              </div>
+              <span class="text-[6px] font-mono text-neutral-400 tracking-wider z-10 pointer-events-none">100·50·0</span>
+              <div class="cassette-reel-slot">
+                <div ${idRightRoll} class="cassette-tape-roll" style="width:${rightSize}px;height:${rightSize}px;"></div>
+                <div ${idRightReel} class="cassette-reel-hub">
+                  <div class="cassette-reel-inner">
+                    <span class="cassette-spoke s1"></span>
+                    <span class="cassette-spoke s2"></span>
+                    <span class="cassette-spoke s3"></span>
+                    <span class="cassette-hub-hole"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="cassette-footer-row" style="color:${footerColor};${textShadowStyle}">
+              <span class="truncate">${escapeHtml(footerLeft)}</span>
+              <span class="shrink-0">${escapeHtml(footerRight)}</span>
+            </div>
+          </div>
+          <div class="cassette-head-trapezoid">
+            <span class="w-1.5 h-1.5 rounded-full bg-black border border-neutral-700"></span>
+            <span class="w-5 h-1.5 rounded-sm bg-black border border-neutral-700"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-black border border-neutral-700"></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function setDoorAndRack(open) {
+      state.isDoorOpen = open;
+      cassetteDoor.classList.toggle('is-open', open);
+      fanRackOverlay.classList.toggle('is-open', open);
+      btnEject.classList.toggle('is-active', open);
+      cassetteBody.classList.toggle('is-ejectable', open && !state.isEjected && state.currentIndex !== -1);
+      if (open) renderRack();
+    }
+
+    function createGhostCassette(tape, rect) {
+      const { baseW, baseH } = getCassetteBaseSize();
+      const ghost = document.createElement('div');
+      ghost.className = 'flying-cassette rounded-xl';
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      ghost.style.left = `${cx - baseW / 2}px`;
+      ghost.style.top = `${cy - baseH / 2}px`;
+      ghost.style.width = `${baseW}px`;
+      ghost.style.height = `${baseH}px`;
+      ghost.innerHTML = buildCassetteMarkup(tape, { isSlot: false, progress: tape.progress || 0 });
+      document.body.appendChild(ghost);
+      return ghost;
+    }
+
+    async function animateFly(tape, fromRect, toRect, isInsert = false) {
+      const { baseW, baseH } = getCassetteBaseSize();
+      const ghost = createGhostCassette(tape, fromRect);
+      if (isInsert) {
+        ghost.classList.add('is-inserting');
+        ghost.style.left = '50%'; ghost.style.top = '50%';
+        ghost.style.marginLeft = `${-baseW / 2}px`; ghost.style.marginTop = `${-baseH / 2}px`;
+        dropZone.appendChild(ghost);
+      }
+      const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+      const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+      const slotScale = parseFloat(getComputedStyle(cassetteRotatedFrame).getPropertyValue('--slot-cassette-scale')) || Math.min(toRect.height / baseW, toRect.width / baseH);
+      const targetScale = isInsert ? slotScale : Math.min(toRect.width / baseW, toRect.height / baseH);
+      const rotOffset = state.isRotated ? 180 : 0;
+
+      const anim = ghost.animate(
+        isInsert
+          ? [
+              { transform: `translate(180px, 0px) rotate(90deg) scale(${targetScale})`, opacity: 0.9 },
+              { transform: `translate(60px, 0px) rotate(90deg) scale(${targetScale})`, opacity: 1, offset: 0.55 },
+              { transform: `translate(0px, 0px) rotate(90deg) scale(${targetScale})`, opacity: 1 },
+            ]
+          : [
+              // ラックへ戻る直前まで装着時と同じ大きさ(slotScale)を維持
+              { transform: `translate(0px, 0px) rotate(${rotOffset + 90}deg) scale(${slotScale})`, opacity: 1 },
+              { transform: `translate(${dx * 0.55 + (state.isRotated ? -70 : 70)}px, ${dy * 0.45 + (state.isRotated ? 36 : -36)}px) rotate(${rotOffset + 32}deg) scale(${slotScale})`, opacity: 1, offset: 0.68 },
+              { transform: `translate(${dx}px, ${dy}px) rotate(${rotOffset}deg) scale(${slotScale})`, opacity: 0.98, offset: 0.96 },
+              { transform: `translate(${dx}px, ${dy}px) rotate(${rotOffset}deg) scale(${targetScale})`, opacity: 0.92 },
+            ],
+        { duration: isInsert ? 420 : 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+      );
+      await anim.finished;
+      return () => ghost.remove();
+    }
+
+    async function animateSwapOut(tape, fromRect) {
+      const { baseW, baseH } = getCassetteBaseSize();
+      const ghost = createGhostCassette(tape, fromRect);
+      ghost.classList.add('is-inserting');
+      ghost.style.left = '50%'; ghost.style.top = '50%';
+      ghost.style.marginLeft = `${-baseW / 2}px`; ghost.style.marginTop = `${-baseH / 2}px`;
+      dropZone.appendChild(ghost);
+      const slotScale = parseFloat(getComputedStyle(cassetteRotatedFrame).getPropertyValue('--slot-cassette-scale')) || Math.min(fromRect.height / baseW, fromRect.width / baseH);
+      const anim = ghost.animate(
+        [
+          { transform: `translate(0px, 0px) rotate(90deg) scale(${slotScale})`, opacity: 1 },
+          { transform: `translate(45px, -18px) rotate(96deg) scale(${slotScale * 1.03})`, opacity: 1, offset: 0.4 },
+          { transform: `translate(190px, -28px) rotate(108deg) scale(${slotScale * 0.92})`, opacity: 0 },
+        ],
+        { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0.28, 1)', fill: 'forwards' }
+      );
+      return anim.finished.then(() => ghost.remove());
+    }
+
+    // Web Audio API
+    function createSaturationCurve(amount = 3.5) {
+      const n = 44100, curve = new Float32Array(n), deg = Math.PI / 180;
+      for (let i = 0; i < n; ++i) {
+        const x = (i * 2) / n - 1;
+        curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
+    function ensureAudioGraph() {
+      if (audioCtx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx();
+      sourceNode = audioCtx.createMediaElementSource(audioEl);
+      dryGain = audioCtx.createGain();
+      wetGain = audioCtx.createGain();
+
+      const highpassFilter = audioCtx.createBiquadFilter();
+      highpassFilter.type = 'highpass'; highpassFilter.frequency.value = 180; highpassFilter.Q.value = 0.7;
+      lowpassFilter = audioCtx.createBiquadFilter();
+      lowpassFilter.type = 'lowpass'; lowpassFilter.frequency.value = 3400; lowpassFilter.Q.value = 0.6;
+      shaperNode = audioCtx.createWaveShaper();
+      shaperNode.curve = createSaturationCurve(3.6); shaperNode.oversample = '4x';
+
+      const compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -16; compressor.knee.value = 18; compressor.ratio.value = 6.0;
+      compressor.attack.value = 0.003; compressor.release.value = 0.14;
+
+      masterGain = audioCtx.createGain(); masterGain.gain.value = parseFloat(volumeSlider.value);
+
+      const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+      const out = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < out.length; i++) out[i] = Math.random() * 2 - 1;
+      noiseSource = audioCtx.createBufferSource(); noiseSource.buffer = noiseBuffer; noiseSource.loop = true;
+      const noiseFilter = audioCtx.createBiquadFilter(); noiseFilter.type = 'bandpass'; noiseFilter.frequency.value = 2200; noiseFilter.Q.value = 0.8;
+      noiseGain = audioCtx.createGain(); noiseGain.gain.value = 0;
+
+      noiseSource.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(compressor); noiseSource.start();
+      sourceNode.connect(dryGain); dryGain.connect(compressor);
+      sourceNode.connect(highpassFilter); highpassFilter.connect(shaperNode); shaperNode.connect(lowpassFilter); lowpassFilter.connect(wetGain); wetGain.connect(compressor);
+      compressor.connect(masterGain);
+
+      splitterNode = audioCtx.createChannelSplitter(2);
+      analyserL = audioCtx.createAnalyser(); analyserR = audioCtx.createAnalyser();
+      analyserL.fftSize = 256; analyserR.fftSize = 256;
+      masterGain.connect(splitterNode); splitterNode.connect(analyserL, 0); splitterNode.connect(analyserR, 1);
+      masterGain.connect(audioCtx.destination);
+      applyTapeMode();
+      startMeterLoop();
+    }
+
+    function applyTapeMode() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (state.isTapeMode) {
+        dryGain.gain.setTargetAtTime(0, now, 0.05);
+        wetGain.gain.setTargetAtTime(0.62, now, 0.05);
+        noiseGain.gain.setTargetAtTime(state.isPlaying ? 0.0045 : 0.001, now, 0.08);
+      } else {
+        dryGain.gain.setTargetAtTime(1, now, 0.05);
+        wetGain.gain.setTargetAtTime(0, now, 0.05);
+        noiseGain.gain.setTargetAtTime(0, now, 0.05);
+      }
+    }
+
+    const METER_SEGMENTS = 16;
+    function buildMeters() {
+      ['meterL', 'meterR'].forEach((id) => {
+        const c = document.getElementById(id);
+        if (!c) return;
+        c.innerHTML = '';
+        for (let i = 0; i < METER_SEGMENTS; i++) {
+          const seg = document.createElement('div');
+          seg.className = 'rounded-[1px] bg-neutral-800/80 transition-colors duration-75';
+          c.appendChild(seg);
+        }
+      });
+    }
+    function updateMeterBar(id, level) {
+      const c = document.getElementById(id);
+      if (!c) return;
+      const active = Math.round(level * METER_SEGMENTS);
+      for (let i = 0; i < METER_SEGMENTS; i++) {
+        const el = c.children[i];
+        if (i < active) {
+          el.style.backgroundColor = i >= 13 ? '#ff3b3b' : (i >= 10 ? '#ffb319' : '#38e54d');
+        } else {
+          el.style.backgroundColor = 'rgba(38,42,48,0.9)';
+        }
+      }
+    }
+    function startMeterLoop() {
+      if (meterAnimationId) cancelAnimationFrame(meterAnimationId);
+      if (!analyserL || !analyserR) return;
+      const dL = new Uint8Array(analyserL.frequencyBinCount), dR = new Uint8Array(analyserR.frequencyBinCount);
+      function tick() {
+        if (!state.isPlaying) {
+          updateMeterBar('meterL', 0);
+          updateMeterBar('meterR', 0);
+          meterAnimationId = null;
+          return;
+        }
+        analyserL.getByteTimeDomainData(dL); analyserR.getByteTimeDomainData(dR);
+        let sL = 0, sR = 0;
+        for (let i = 0; i < dL.length; i++) { const vL = (dL[i] - 128) / 128, vR = (dR[i] - 128) / 128; sL += vL * vL; sR += vR * vR; }
+        updateMeterBar('meterL', Math.min(1, Math.sqrt(sL / dL.length) * 3.1));
+        updateMeterBar('meterR', Math.min(1, Math.sqrt(sR / dR.length) * 3.1));
+        meterAnimationId = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    function stopMeterLoop() {
+      if (meterAnimationId) {
+        cancelAnimationFrame(meterAnimationId);
+        meterAnimationId = null;
+      }
+      updateMeterBar('meterL', 0);
+      updateMeterBar('meterR', 0);
+    }
+
+    function generateDemoWavBlob(notes = [261.63, 329.63, 392.0, 493.88], tempo = 0.25) {
+      const sr = 22050, dur = 12, n = sr * dur, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      ws(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, step = Math.floor(t / tempo), nt = t % tempo, f = notes[step % notes.length];
+        const s = Math.max(-1, Math.min(1, (Math.sin(2 * Math.PI * f * t) * 0.45 * Math.exp(-nt * 6.5) + Math.sin(Math.PI * f * t) * 0.15) * 0.55));
+        v.setInt16(44 + i * 2, s * 32767, true);
+      }
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    // トラック取得・表示
+    function getActiveTracks(tape) {
+      if (!tape) return [];
+      const sd = getSideData(tape, tape.currentSide || 'A');
+      if (sd && sd.tracks && sd.tracks.length > 0) return sd.tracks;
+      return [{ title: tape.title, url: tape.url, format: tape.format }];
+    }
+    function getActiveTrack(tape) {
+      const tracks = getActiveTracks(tape);
+      if (!tracks.length) return null;
+      return tracks[Math.max(0, Math.min(tracks.length - 1, state.currentTrackIndex))];
+    }
+    function updateNowPlayingLcd() {
+      const tape = state.cassettes[state.currentIndex];
+      if (!tape || state.isEjected) { nowPlayingLcd.textContent = 'NO TAPE'; return; }
+      const tracks = getActiveTracks(tape);
+      const tr = getActiveTrack(tape);
+      if (tracks.length > 1 || tape.isPlaylist || tape.currentSide === 'B') {
+        nowPlayingLcd.textContent = `[Track${state.currentTrackIndex + 1}/${tracks.length}:${tr ? tr.title : tape.title}]`;
+      } else {
+        nowPlayingLcd.textContent = tape.artist ? `${tape.title} - ${tape.artist}` : tape.title;
+      }
+    }
+    function applyCassetteVisuals(tape) {
+      if (!tape) return;
+      syncSlotCassetteSize();
+      cassetteRotatedFrame.innerHTML = buildCassetteMarkup(tape, { isSlot: true, progress: tape.progress || 0, side: tape.currentSide || 'A' });
+      updateNowPlayingLcd();
+    }
+    function loadTrackInCurrent(autoPlay = false) {
+      const tape = state.cassettes[state.currentIndex];
+      const tr = getActiveTrack(tape);
+      if (!tr) return;
+      tape.progress = 0;
+      audioEl.src = tr.url;
+      audioEl.load();
+      applyCassetteVisuals(tape);
+      updateTapeRolls(0);
+      tapeCounter.textContent = '0000';
+      currentTimeLabel.textContent = '00:00';
+      durationLabel.textContent = '00:00';
+      seekBar.value = 0;
+      if (autoPlay) playTape(); else setDeckUI('stop');
+    }
+
+    async function loadCassetteByIndex(index, autoPlay = false, withFly = false) {
+      if (state.isAnimating || index < 0 || index >= state.cassettes.length) return;
+      const tape = state.cassettes[index];
+      const prevVisible = state.cassettes.map((t, i) => ({ t, i })).filter(({ i }) => !(i === state.currentIndex && !state.isEjected));
+      const prevPos = prevVisible.findIndex(({ i }) => i === state.fanSelectedIndex);
+      const isSwapping = !state.isEjected && state.currentIndex !== -1 && state.currentIndex !== index;
+      const oldIndex = state.currentIndex;
+      let removeGhost = null;
+
+      if (withFly) {
+        state.isAnimating = true;
+        state.lockedVisiblePos = prevPos !== -1 ? prevPos : 0;
+        const srcCard = fanStage.querySelector(`[data-card-id="${tape.id}"]`);
+        const toRect = cassetteBody.getBoundingClientRect();
+        state.hiddenCassetteId = tape.id;
+        renderRack();
+
+        if (isSwapping) {
+          const oldTape = state.cassettes[oldIndex];
+          if (state.isPlaying) { audioEl.pause(); state.isPlaying = false; state.isPaused = false; applyTapeMode(); setDeckUI('stop'); }
+          cassetteBody.classList.add('is-empty');
+          await animateSwapOut(oldTape, toRect);
+          await sleep(180);
+        }
+        if (srcCard) {
+          cassetteBody.classList.add('is-empty');
+          removeGhost = await animateFly(tape, srcCard.getBoundingClientRect(), toRect, true);
+        }
+      }
+
+      if (isSwapping) {
+        const tmp = state.cassettes[oldIndex];
+        state.cassettes[oldIndex] = state.cassettes[index];
+        state.cassettes[index] = tmp;
+        state.currentIndex = oldIndex;
+        state.fanSelectedIndex = index;
+      } else {
+        state.currentIndex = index;
+        const nextVisible = state.cassettes.map((t, i) => ({ t, i })).filter(({ i }) => i !== state.currentIndex);
+        if (nextVisible.length > 0) {
+          const pos = Math.max(0, Math.min(nextVisible.length - 1, prevPos === -1 ? 0 : prevPos));
+          state.fanSelectedIndex = nextVisible[pos].i;
+        }
+      }
+
+      state.hiddenCassetteId = null;
+      state.lockedVisiblePos = null;
+      state.currentTrackIndex = 0;
+      state.isEjected = false;
+      loadTrackInCurrent(false);
+      cassetteBody.classList.remove('is-empty');
+      cassetteBody.classList.toggle('is-ejectable', state.isDoorOpen);
+      if (removeGhost) removeGhost();
+      renderRack();
+      if (withFly) { await sleep(60); state.isAnimating = false; }
+      if (autoPlay) playTape();
+    }
+
+    function updateTapeRolls(progress) {
+      const c = Math.max(0, Math.min(1, progress));
+      const tape = state.cassettes[state.currentIndex];
+      if (tape) tape.progress = c;
+      const l = document.getElementById('leftTapeRoll'), r = document.getElementById('rightTapeRoll');
+      if (!l || !r) return;
+      const left = Math.round(36 - 12 * c), right = Math.round(24 + 12 * c);
+      l.style.width = `${left}px`; l.style.height = `${left}px`;
+      r.style.width = `${right}px`; r.style.height = `${right}px`;
+    }
+
+    function setDeckUI(mode) {
+      [btnPlay, btnPause, btnRew, btnFf].forEach((b) => b.classList.remove('is-active'));
+      const lr = document.getElementById('leftReel'), rr = document.getElementById('rightReel');
+      if (lr) lr.classList.remove('reel-spinning-play', 'reel-spinning-ff', 'reel-spinning-rew');
+      if (rr) rr.classList.remove('reel-spinning-play', 'reel-spinning-ff', 'reel-spinning-rew');
+      if (mode === 'play') {
+        btnPlay.classList.add('is-active');
+        if (lr) lr.classList.add('reel-spinning-play'); if (rr) rr.classList.add('reel-spinning-play');
+        deckStatusBadge.textContent = '再生中';
+      } else if (mode === 'pause') { btnPause.classList.add('is-active'); deckStatusBadge.textContent = '一時停止'; }
+      else if (mode === 'ff') {
+        btnFf.classList.add('is-active');
+        if (lr) lr.classList.add('reel-spinning-ff'); if (rr) rr.classList.add('reel-spinning-ff');
+        deckStatusBadge.textContent = '早送り';
+      } else if (mode === 'rew') {
+        btnRew.classList.add('is-active');
+        if (lr) lr.classList.add('reel-spinning-rew'); if (rr) rr.classList.add('reel-spinning-rew');
+        deckStatusBadge.textContent = '巻戻し';
+      } else if (mode === 'eject') { deckStatusBadge.textContent = '取出済'; }
+      else { deckStatusBadge.textContent = '停止中'; }
+    }
+
+    async function playTape() {
+      if (state.isAnimating) return;
+      if (state.currentIndex === -1 || state.isEjected) {
+        if (state.cassettes.length > 0) { setDoorAndRack(true); showToast('ファンラックからカセットを選んでください'); }
+        return;
+      }
+      if (state.isDoorOpen) setDoorAndRack(false);
+      stopSeekMode(); ensureAudioGraph();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      try {
+        await audioEl.play(); state.isPlaying = true; state.isPaused = false; applyTapeMode(); setDeckUI('play'); startMeterLoop();
+      } catch (e) { console.error(e); showToast('再生できませんでした'); }
+    }
+    function pauseTape() {
+      stopSeekMode(); if (!state.isPlaying) return;
+      audioEl.pause(); state.isPlaying = false; state.isPaused = true; applyTapeMode(); setDeckUI('pause'); stopMeterLoop();
+    }
+    function stopTape() {
+      stopSeekMode(); audioEl.pause(); audioEl.currentTime = 0;
+      state.isPlaying = false; state.isPaused = false; applyTapeMode();
+      updateTapeRolls(0); seekBar.value = 0; tapeCounter.textContent = '0000'; currentTimeLabel.textContent = '00:00'; setDeckUI('stop'); stopMeterLoop();
+    }
+    async function ejectTape(skipToast = false) {
+      if (state.isAnimating) return;
+      stopSeekMode(); audioEl.pause(); state.isPlaying = false; state.isPaused = false; applyTapeMode(); stopMeterLoop();
+      if (state.isDoorOpen && !skipToast) { setDoorAndRack(false); return; }
+      if (!state.isEjected && state.currentIndex !== -1 && !skipToast) { setDoorAndRack(true); setDeckUI('stop'); return; }
+      state.isEjected = true; updateNowPlayingLcd(); setDeckUI('eject'); renderRack();
+    }
+
+    function startHoldSeek(dir) {
+      if (state.isEjected || state.isAnimating) return;
+      const now = Date.now();
+      const tape = state.cassettes[state.currentIndex];
+      const tracks = getActiveTracks(tape);
+      if (tracks.length > 1) {
+        const last = dir === 'ff' ? state.lastFfTap : state.lastRewTap;
+        if (now - last < 320) {
+          state.currentTrackIndex = dir === 'ff' ? (state.currentTrackIndex + 1) % tracks.length : (state.currentTrackIndex - 1 + tracks.length) % tracks.length;
+          if (dir === 'ff') state.lastFfTap = 0; else state.lastRewTap = 0;
+          loadTrackInCurrent(state.isPlaying);
+          return;
+        }
+        if (dir === 'ff') state.lastFfTap = now; else state.lastRewTap = now;
+      }
+      if (!audioEl.duration) return;
+      stopSeekMode(); state.seekMode = dir; setDeckUI(dir);
+      state.seekInterval = setInterval(() => {
+        const next = Math.max(0, Math.min(audioEl.duration, audioEl.currentTime + (dir === 'ff' ? 0.6 : -0.6)));
+        audioEl.currentTime = next;
+        if (next <= 0 || next >= audioEl.duration) endHoldSeek();
+      }, 60);
+    }
+    function endHoldSeek() {
+      if (!state.seekMode) return;
+      stopSeekMode(); setDeckUI(state.isPlaying ? 'play' : (state.isPaused ? 'pause' : 'stop'));
+    }
+    function stopSeekMode() { if (state.seekInterval) { clearInterval(state.seekInterval); state.seekInterval = null; } state.seekMode = null; }
+
+    function cycleRepeat() {
+      btnRepeat.classList.remove('repeat-all', 'repeat-one');
+      if (state.repeatMode === 'off') {
+        state.repeatMode = 'all'; btnRepeat.classList.add('repeat-all'); repeatBtnLabel.textContent = 'ALL';
+        repeatLcdBadge.textContent = 'RPT ALL'; repeatLcdBadge.className = 'font-digital text-[11px] px-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/50 shrink-0';
+      } else if (state.repeatMode === 'all') {
+        state.repeatMode = 'one'; btnRepeat.classList.add('repeat-one'); repeatBtnLabel.textContent = 'ONE';
+        repeatLcdBadge.textContent = 'RPT ONE'; repeatLcdBadge.className = 'font-digital text-[11px] px-1 rounded bg-amber-950 text-amber-300 border border-amber-500/50 shrink-0';
+      } else {
+        state.repeatMode = 'off'; repeatBtnLabel.textContent = 'RPT'; repeatLcdBadge.className = 'hidden';
+      }
+    }
+
+    async function handleFiles(files) {
+      const list = Array.from(files).filter((f) => f.type.startsWith('audio/') || /\.(mp3|xmp3|wav|ogg|m4a)$/i.test(f.name));
+      if (!list.length) { showToast('対応音声ファイルを選んでください'); return; }
+      for (const f of list) {
+        const raw = f.name.replace(/\.[^/.]+$/, '');
+        const ext = (f.name.split('.').pop() || 'AUDIO').toUpperCase();
+        const themeId = LABEL_THEMES[Math.floor(Math.random() * LABEL_THEMES.length)].id;
+        setDoorAndRack(false);
+        convertingOverlay.classList.remove('hidden');
+        convertingFileName.textContent = f.name;
+        convertingProgressBar.style.width = '50%';
+        await sleep(220);
+        convertingProgressBar.style.width = '100%';
+        await sleep(120);
+        const newTape = {
+          id: 'tape_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: raw, url: URL.createObjectURL(f), blob: f, format: ext, themeId,
+          isPlaylist: false, currentSide: 'A', tracks: [], sideB: null, progress: 0,
+        };
+        state.cassettes.push(newTape);
+        sortCassettes();
+        await saveCassetteToDB(newTape);
+        convertingOverlay.classList.add('hidden');
+        const newIdx = state.cassettes.findIndex((t) => t.id === newTape.id);
+        await loadCassetteByIndex(newIdx !== -1 ? newIdx : 0, false, false);
+        showToast(`「${raw}」を追加・保存しました`);
+      }
+    }
+
+    function renderRack() {
+      const visibleItems = state.cassettes
+        .map((tape, idx) => ({ tape, idx }))
+        .filter(({ tape, idx }) => !(idx === state.currentIndex && !state.isEjected) && tape.id !== state.hiddenCassetteId);
+      const total = visibleItems.length;
+      fanStage.innerHTML = '';
+      if (total === 0) {
+        fanStage.innerHTML = '<p class="text-xs text-neutral-400 self-center">ラックにカセットがありません。</p>';
+        return;
+      }
+      let selectedPos = visibleItems.findIndex(({ idx }) => idx === state.fanSelectedIndex);
+      if (selectedPos === -1) {
+        selectedPos = state.lockedVisiblePos !== null ? Math.max(0, Math.min(total - 1, state.lockedVisiblePos)) : 0;
+        state.fanSelectedIndex = visibleItems[selectedPos].idx;
+      }
+      const spacing = window.innerWidth < 480 ? 196 : 232;
+
+      visibleItems.forEach(({ tape, idx }, pos) => {
+        const isSelected = pos === selectedPos;
+        const offset = pos - selectedPos;
+        const card = document.createElement('div');
+        card.setAttribute('data-card-id', tape.id);
+        card.className = `fan-card ${isSelected ? 'is-selected' : ''}`;
+        card.style.zIndex = isSelected ? '60' : String(10 + pos);
+        card.style.transform = `translate(${offset * spacing}px, ${isSelected ? -16 : 0}px) scale(${isSelected ? 1.05 : 0.9})`;
+
+        const inner3d = document.createElement('div');
+        inner3d.className = 'cassette-3d-inner';
+        let baseDeg = (tape.currentSide === 'B' && hasSideB(tape)) ? 180 : 0;
+        inner3d.style.transform = `perspective(700px) rotateY(${baseDeg}deg)`;
+
+        const faceFront = document.createElement('div');
+        faceFront.className = 'cassette-face cassette-face-front';
+        faceFront.innerHTML = buildCassetteMarkup(tape, { isSlot: false, progress: tape.progress || 0, side: 'A' });
+        const faceBack = document.createElement('div');
+        faceBack.className = 'cassette-face cassette-face-back';
+        faceBack.innerHTML = buildCassetteMarkup(tape, { isSlot: false, progress: tape.progress || 0, side: 'B' });
+        const edgeRight = document.createElement('div'); edgeRight.className = 'cassette-edge-right';
+        const edgeLeft = document.createElement('div'); edgeLeft.className = 'cassette-edge-left';
+        inner3d.append(faceFront, faceBack, edgeRight, edgeLeft);
+        card.appendChild(inner3d);
+
+        if (hasSideB(tape)) {
+          const flipHandles = card.querySelectorAll('.cassette-flip-handle');
+          flipHandles.forEach((flipHandle) => {
+            let fx = 0, flipping = false, moved = false;
+            flipHandle.addEventListener('pointerdown', (e) => {
+              e.stopPropagation(); flipping = true; moved = false; fx = e.clientX;
+              inner3d.style.transition = 'none';
+              try { flipHandle.setPointerCapture(e.pointerId); } catch (_) {}
+            });
+            flipHandle.addEventListener('pointermove', (e) => {
+              if (!flipping) return; e.stopPropagation();
+              const dx = e.clientX - fx; if (Math.abs(dx) > 4) moved = true;
+              inner3d.style.transform = `perspective(700px) rotateY(${baseDeg + Math.max(-180, Math.min(180, dx * 1.4))}deg)`;
+            });
+            const finishFlip = async (e) => {
+              if (!flipping) return; e.stopPropagation(); flipping = false;
+              try { flipHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+              const dx = e.clientX - fx;
+              inner3d.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
+              if (e.type === 'pointerup' && (Math.abs(dx) > 20 || !moved)) {
+                const dir = dx < 0 ? -1 : 1;
+                tape.currentSide = tape.currentSide === 'B' ? 'A' : 'B';
+                baseDeg = baseDeg + dir * 180;
+                inner3d.style.transform = `perspective(700px) rotateY(${baseDeg}deg)`;
+                await saveCassetteToDB(tape);
+                showToast(`「${tape.title}」を ${tape.currentSide}面 に反転しました`);
+              } else {
+                inner3d.style.transform = `perspective(700px) rotateY(${baseDeg}deg)`;
+              }
+            };
+            flipHandle.addEventListener('pointerup', finishFlip);
+            flipHandle.addEventListener('pointercancel', finishFlip);
+            flipHandle.addEventListener('click', (e) => e.stopPropagation());
+          });
+        } else if (tape.currentSide === 'B') {
+          tape.currentSide = 'A';
+          inner3d.style.transform = 'perspective(700px) rotateY(0deg)';
+        }
+
+        let startX = 0, startY = 0, isDragging = false, hasMoved = false, gestureMode = null, dragGhost = null, gOX = 0, gOY = 0;
+        const applyFanTransforms = (dragOff = 0, anim = false) => {
+          const cards = fanStage.querySelectorAll('.fan-card');
+          const raw = selectedPos + dragOff;
+          const hover = Math.max(0, Math.min(total - 1, Math.round(raw)));
+          cards.forEach((c, i) => {
+            const off = i - raw;
+            const d = Math.abs(off);
+            c.classList.toggle('is-selected', i === hover);
+            c.style.zIndex = i === hover ? '60' : String(10 + i);
+            c.style.transition = anim ? 'transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1)' : 'none';
+            c.style.transform = `translate(${off * spacing}px, ${Math.min(1, d) * 16 - 16}px) scale(${1.05 - Math.min(1, d) * 0.15})`;
+          });
+        };
+
+        card.addEventListener('pointerdown', (e) => {
+          if (state.isAnimating || e.target.closest('.cassette-flip-handle')) return;
+          isDragging = true; hasMoved = false; gestureMode = null; startX = e.clientX; startY = e.clientY;
+          try { card.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        card.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          const dir = state.isRotated ? -1 : 1;
+          const dx = (e.clientX - startX) * dir, dy = (e.clientY - startY) * dir;
+          if (!gestureMode && Math.hypot(dx, dy) > 8) {
+            gestureMode = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
+            if (gestureMode === 'vertical') {
+              const rect = card.getBoundingClientRect();
+              dragGhost = createGhostCassette(tape, rect);
+              gOX = rect.width / 2; gOY = rect.height / 2;
+              dragGhost.style.left = '0px'; dragGhost.style.top = '0px'; dragGhost.style.transition = 'none';
+              card.classList.add('is-dragging-source');
+            }
+          }
+          if (!gestureMode) return;
+          hasMoved = true;
+          if (gestureMode === 'horizontal') { applyFanTransforms(-dx / (window.innerWidth < 480 ? 88 : 115), false); return; }
+          if (dragGhost) dragGhost.style.transform = `translate3d(${e.clientX - gOX}px, ${e.clientY - gOY}px, 0) scale(1.06)`;
+        });
+        const endDrag = async (e) => {
+          if (!isDragging) return;
+          isDragging = false;
+          try { card.releasePointerCapture(e.pointerId); } catch (_) {}
+          if (!hasMoved) {
+            if (idx === state.fanSelectedIndex) loadCassetteByIndex(idx, false, true);
+            else { state.fanSelectedIndex = idx; renderRack(); }
+            return;
+          }
+          if (gestureMode === 'horizontal') {
+            const dx = (e.clientX - startX) * (state.isRotated ? -1 : 1);
+            const delta = Math.round(-dx / (window.innerWidth < 480 ? 88 : 115));
+            if (delta !== 0) {
+              state.fanSelectedIndex = visibleItems[Math.max(0, Math.min(total - 1, selectedPos + delta))].idx;
+              renderRack();
+            } else applyFanTransforms(0, true);
+            return;
+          }
+          const dz = dropZone.getBoundingClientRect();
+          const over = e.clientX >= dz.left && e.clientX <= dz.right && e.clientY >= dz.top && e.clientY <= dz.bottom;
+          if (dragGhost) {
+            const gr = dragGhost.getBoundingClientRect();
+            dragGhost.remove(); dragGhost = null; card.classList.remove('is-dragging-source');
+            if (over) {
+              state.isAnimating = true;
+              state.lockedVisiblePos = selectedPos;
+              state.hiddenCassetteId = tape.id;
+              renderRack();
+              const isSwapping = !state.isEjected && state.currentIndex !== -1 && state.currentIndex !== idx;
+              const toRect = cassetteBody.getBoundingClientRect();
+              if (isSwapping) {
+                const oldTape = state.cassettes[state.currentIndex];
+                if (state.isPlaying) { audioEl.pause(); state.isPlaying = false; state.isPaused = false; applyTapeMode(); setDeckUI('stop'); }
+                cassetteBody.classList.add('is-empty');
+                await animateSwapOut(oldTape, toRect);
+                await sleep(180);
+              }
+              cassetteBody.classList.add('is-empty');
+              const rm = await animateFly(tape, gr, toRect, true);
+              state.isAnimating = false;
+              await loadCassetteByIndex(idx, false, false);
+              if (rm) rm();
+              return;
+            }
+          }
+          applyFanTransforms(0, true);
+        };
+        card.addEventListener('pointerup', endDrag);
+        card.addEventListener('pointercancel', endDrag);
+        fanStage.appendChild(card);
+      });
+    }
+
+    // 曲順並び替えリスト
+    function renderTrackOrderList(container, tracks, onRefresh, allowReorder = true) {
+      container.innerHTML = '';
+      if (!tracks.length) {
+        container.innerHTML = '<div class="text-[11px] text-neutral-500 py-1">未選択</div>';
+        return;
+      }
+      tracks.forEach((tr, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-1.5 px-2 py-1.5 rounded bg-neutral-900/90 border border-neutral-700 text-[11px] text-neutral-200 min-w-0';
+        if (allowReorder) {
+          const handle = document.createElement('span');
+          handle.className = 'text-neutral-400 px-1 cursor-grab active:cursor-grabbing touch-none select-none font-bold shrink-0';
+          handle.textContent = '≡';
+          handle.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const startY = e.clientY;
+            let targetIdx = i;
+            row.classList.add('opacity-50', 'border-amber-400');
+            try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+            const onMove = (ev) => {
+              const dy = ev.clientY - startY;
+              const moveSteps = Math.round(dy / 32);
+              targetIdx = Math.max(0, Math.min(tracks.length - 1, i + moveSteps));
+            };
+            const onUp = () => {
+              row.classList.remove('opacity-50', 'border-amber-400');
+              try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              if (targetIdx !== i) {
+                const [moved] = tracks.splice(i, 1);
+                tracks.splice(targetIdx, 0, moved);
+                onRefresh();
+              }
+            };
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+          });
+          row.appendChild(handle);
+        }
+        const label = document.createElement('span');
+        label.className = 'flex-1 truncate min-w-0';
+        label.textContent = `${i + 1}. ${tr.title}`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'px-1.5 py-0.5 rounded bg-red-900/70 hover:bg-red-700 text-red-100 text-[10px] font-bold shrink-0';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', () => { tracks.splice(i, 1); onRefresh(); });
+        row.append(label, delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function renderColorPalette(container, selectedId, onSelect) {
+      container.innerHTML = '';
+      LABEL_THEMES.forEach((t) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `w-8 h-8 rounded-lg border-2 overflow-hidden flex flex-col ${t.id === selectedId ? 'border-orange-500 scale-110' : 'border-neutral-600'}`;
+        b.innerHTML = `<span class="h-2.5 w-full" style="background:${t.band}"></span><span class="flex-1 w-full" style="background:${t.bg}"></span>`;
+        b.addEventListener('click', () => {
+          Array.from(container.children).forEach((c) => c.classList.remove('border-orange-500', 'scale-110'));
+          b.classList.add('border-orange-500', 'scale-110');
+          onSelect(t.id);
+        });
+        container.appendChild(b);
+      });
+    }
+
+    function syncSideBTitleOnAdd(tape, addedTitle, addedArtist = '') {
+      if (!tape || state.editingSide !== 'B') return;
+      if (!tape.isPlaylist) {
+        editTitleInput.value = addedTitle;
+        if (addedArtist) editArtistInput.value = addedArtist;
+      } else {
+        const cur = editTitleInput.value.trim();
+        if (!cur || cur === `${tape.title} (Side B)`) {
+          editTitleInput.value = `${tape.title} (Side B)`;
+        }
+      }
+    }
+
+    function renderEditExistingPicker(tape) {
+      editExistingPicker.innerHTML = '';
+      const candidates = state.cassettes.filter((t) => !t.isPlaylist && t.id !== tape.id);
+      if (!candidates.length) {
+        editExistingPicker.innerHTML = '<div class="text-[10px] text-neutral-400">追加できる既存カセットがありません</div>';
+        return;
+      }
+      candidates.forEach((cand) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-2 py-1 rounded bg-neutral-800 hover:bg-sky-800 text-[11px] text-neutral-100 truncate flex items-center justify-between gap-2';
+        btn.innerHTML = `<span class="truncate">${escapeHtml(cand.title)}</span><span class="text-[9px] text-sky-300 shrink-0">追加</span>`;
+        btn.addEventListener('click', () => {
+          const item = { title: cand.title, url: cand.url, blob: cand.blob || null, format: cand.format };
+          if (tape.isPlaylist) {
+            state.editTracksDraft.push(item);
+          } else {
+            state.editTracksDraft = [item];
+          }
+          syncSideBTitleOnAdd(tape, cand.title, cand.artist || '');
+          const refresh = () => renderTrackOrderList(editTrackOrderList, state.editTracksDraft, refresh, tape.isPlaylist);
+          refresh();
+          editExistingPicker.classList.add('hidden');
+          showToast(tape.isPlaylist ? `B面に「${cand.title}」を追加しました` : `B面の曲を「${cand.title}」に設定しました`);
+        });
+        editExistingPicker.appendChild(btn);
+      });
+    }
+
+    function loadEditFieldsForSide(tape, side) {
+      state.editingSide = side;
+      const isB = side === 'B';
+      editSideATab.className = `px-2.5 py-1 ${!isB ? 'bg-orange-600 text-white' : 'bg-neutral-800 text-neutral-300'}`;
+      editSideBTab.className = `px-2.5 py-1 ${isB ? 'bg-sky-600 text-white' : 'bg-neutral-800 text-neutral-300'}`;
+      const src = getSideData(tape, side);
+      const theme = getThemeById(src.themeId);
+      state.selectedEditTheme = src.themeId;
+      state.editUseCustomColor = !!(src.customBg || src.customBand);
+      state.editCustomBg = src.customBg || theme.bg;
+      state.editCustomBand = src.customBand || theme.band;
+      state.editFontFamily = src.fontFamily || 'handwriting';
+      state.editCustomTextColor = src.customTextColor || null;
+      state.editLabelImage = src.labelImage || null;
+
+      editTitleInput.value = src.title;
+      editArtistInput.value = src.artist || '';
+      editFontSelect.value = state.editFontFamily;
+      editTextColorInput.value = state.editCustomTextColor || '#171717';
+      editCustomBgInput.value = state.editCustomBg;
+      editCustomBandInput.value = state.editCustomBand;
+      updateEditImagePreview();
+      editExistingPicker.classList.add('hidden');
+      renderColorPalette(editColorPalette, src.themeId, (tid) => {
+        const t = getThemeById(tid);
+        state.selectedEditTheme = tid; state.editUseCustomColor = false;
+        state.editCustomBg = t.bg; state.editCustomBand = t.band;
+        editCustomBgInput.value = t.bg; editCustomBandInput.value = t.band;
+      });
+      const sideTracks = src.tracks || [];
+      if (isB || (tape.isPlaylist && sideTracks.length > 0)) {
+        state.editTracksDraft = sideTracks.map((tr) => ({ ...tr }));
+        if (isB && !tape.isPlaylist && state.editTracksDraft.length > 1) {
+          state.editTracksDraft = [state.editTracksDraft[0]];
+        }
+        editTracksSection.classList.remove('hidden');
+        editAddTrackActions.classList.toggle('hidden', !isB);
+        editAddTrackInput.multiple = !!tape.isPlaylist;
+        if (editTracksLabel) {
+          editTracksLabel.textContent = (isB && !tape.isPlaylist)
+            ? 'B面の収録曲（シングルは1曲のみ）'
+            : '収録曲の順番（≡で並び替え・×で削除）';
+        }
+        const refresh = () => renderTrackOrderList(editTrackOrderList, state.editTracksDraft, refresh, !!tape.isPlaylist);
+        refresh();
+      } else {
+        state.editTracksDraft = [];
+        editTracksSection.classList.add('hidden');
+        editAddTrackActions.classList.add('hidden');
+      }
+    }
+
+    function openEditModal(id) {
+      const tape = state.cassettes.find((t) => t.id === id);
+      if (!tape) return;
+      state.editingId = id;
+      loadEditFieldsForSide(tape, tape.currentSide || 'A');
+      editModal.classList.remove('hidden');
+    }
+    function updateEditImagePreview() {
+      if (state.editLabelImage) {
+        editLabelImagePreview.style.backgroundImage = `url('${state.editLabelImage}')`;
+        editLabelImagePreview.classList.remove('hidden'); editClearImageBtn.classList.remove('hidden');
+      } else {
+        editLabelImagePreview.style.backgroundImage = '';
+        editLabelImagePreview.classList.add('hidden'); editClearImageBtn.classList.add('hidden');
+      }
+    }
+    function openDeleteModal(id) {
+      const tape = state.cassettes.find((t) => t.id === id);
+      if (!tape) return;
+      state.deletingId = id;
+      deleteTargetName.textContent = `「${tape.title}」を破棄しますか？この操作は取り消せません。`;
+      deleteModal.classList.remove('hidden');
+    }
+
+    function syncPlaylistDraft() {
+      const checked = Array.from(playlistExistingChecks.querySelectorAll('input:checked')).map((el) => el.value);
+      const fromExisting = checked.map((id) => state.cassettes.find((x) => x.id === id)).filter(Boolean)
+        .map((t) => ({ title: t.title, url: t.url, blob: t.blob || null, format: t.format }));
+      state.playlistDraftTracks = [...fromExisting, ...state.playlistPendingTracks];
+      const refresh = () => renderTrackOrderList(playlistOrderList, state.playlistDraftTracks, refresh);
+      refresh();
+    }
+    function syncPlaylistSideBDraft() {
+      const checked = Array.from(playlistSideBExistingChecks.querySelectorAll('input:checked')).map((el) => el.value);
+      const fromExisting = checked.map((id) => state.cassettes.find((x) => x.id === id)).filter(Boolean)
+        .map((t) => ({ title: t.title, url: t.url, blob: t.blob || null, format: t.format }));
+      state.playlistSideBTracks = [...fromExisting, ...state.playlistSideBPendingTracks];
+      const refreshB = () => renderTrackOrderList(playlistSideBOrderList, state.playlistSideBTracks, refreshB);
+      refreshB();
+    }
+    function openPlaylistModal() {
+      state.selectedPlaylistTheme = 'yellow';
+      state.playlistPendingTracks = [];
+      state.playlistDraftTracks = [];
+      state.playlistSideBPendingTracks = [];
+      state.playlistSideBTracks = [];
+      playlistTitleInput.value = '';
+      playlistSideBTitleInput.value = '';
+      playlistPendingFiles.textContent = '未選択';
+      renderColorPalette(playlistColorPalette, state.selectedPlaylistTheme, (tid) => { state.selectedPlaylistTheme = tid; });
+      playlistExistingChecks.innerHTML = '';
+      playlistSideBExistingChecks.innerHTML = '';
+      state.cassettes.filter((t) => !t.isPlaylist).forEach((t) => {
+        const labelA = document.createElement('label');
+        labelA.className = 'flex items-center gap-2 text-xs text-neutral-200 py-0.5 cursor-pointer';
+        labelA.innerHTML = `<input type="checkbox" value="${escapeHtml(t.id)}" class="accent-amber-500" /><span class="truncate">${escapeHtml(t.title)}</span>`;
+        labelA.querySelector('input').addEventListener('change', syncPlaylistDraft);
+        playlistExistingChecks.appendChild(labelA);
+
+        const labelB = document.createElement('label');
+        labelB.className = 'flex items-center gap-2 text-xs text-neutral-200 py-0.5 cursor-pointer';
+        labelB.innerHTML = `<input type="checkbox" value="${escapeHtml(t.id)}" class="accent-sky-500" /><span class="truncate">${escapeHtml(t.title)}</span>`;
+        labelB.querySelector('input').addEventListener('change', syncPlaylistSideBDraft);
+        playlistSideBExistingChecks.appendChild(labelB);
+      });
+      syncPlaylistDraft();
+      syncPlaylistSideBDraft();
+      playlistModal.classList.remove('hidden');
+    }
+
+    // イベントリスナー
+    btnPlay.addEventListener('click', playTape);
+    btnPause.addEventListener('click', pauseTape);
+    btnStop.addEventListener('click', stopTape);
+    btnEject.addEventListener('click', () => ejectTape(false));
+    cassetteDoor.addEventListener('click', () => { if (state.isDoorOpen && !state.isAnimating) setDoorAndRack(false); });
+    btnRepeat.addEventListener('click', cycleRepeat);
+    btnRotate.addEventListener('click', () => {
+      state.isRotated = !state.isRotated;
+      walkmanChassis.classList.toggle('is-rotated-180', state.isRotated);
+      fanRackOverlay.classList.toggle('is-rotated-180', state.isRotated);
+      btnRotate.classList.toggle('is-active', state.isRotated);
+    });
+    btnFullscreen.addEventListener('click', async () => {
+      try {
+        if (!(document.fullscreenElement || document.webkitFullscreenElement)) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      } catch (err) { console.warn(err); }
+    });
+    const updateFs = () => {
+      const f = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      btnFullscreen.classList.toggle('is-active', f); walkmanChassis.classList.toggle('is-fullscreen', f);
+      fullscreenBtnLabel.textContent = f ? 'EXIT' : 'FULL'; topCoverModeLabel.textContent = f ? 'FULL' : 'DECK';
+    };
+    document.addEventListener('fullscreenchange', updateFs);
+    document.addEventListener('webkitfullscreenchange', updateFs);
+
+    btnRew.addEventListener('pointerdown', () => startHoldSeek('rew'));
+    btnFf.addEventListener('pointerdown', () => startHoldSeek('ff'));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => {
+      btnRew.addEventListener(ev, endHoldSeek); btnFf.addEventListener(ev, endHoldSeek);
+    });
+
+    // スロット内カセットを右へ引き抜いてから（蓋より下）装着時の大きさのままラックへ回収する処理
+    (function setupSlotDragOut() {
+      let isDraggingOut = false;
+      let isPulledOut = false;
+      let startX = 0;
+      let dragGhost = null;
+      let ghostOffsetX = 0;
+      let ghostOffsetY = 0;
+      let slotScale = 1;
+      const PULL_OUT_THRESHOLD = 95;
+
+      cassetteBody.addEventListener('pointerdown', (e) => {
+        if (!state.isDoorOpen || state.isEjected || state.currentIndex === -1 || state.isAnimating) return;
+        const tape = state.cassettes[state.currentIndex];
+        if (!tape) return;
+        isDraggingOut = true;
+        isPulledOut = false;
+        startX = e.clientX;
+        const rect = cassetteBody.getBoundingClientRect();
+        const { baseW, baseH } = getCassetteBaseSize();
+        slotScale = parseFloat(getComputedStyle(cassetteRotatedFrame).getPropertyValue('--slot-cassette-scale')) || Math.min(rect.height / baseW, rect.width / baseH);
+        dragGhost = createGhostCassette(tape, rect);
+        ghostOffsetX = baseW / 2;
+        ghostOffsetY = baseH / 2;
+        // 引き抜き完了までは dropZone 内（蓋 z-index: 20 より下の z-index: 12）に配置
+        dragGhost.classList.add('is-inserting');
+        dragGhost.style.left = '50%';
+        dragGhost.style.top = '50%';
+        dragGhost.style.marginLeft = `${-ghostOffsetX}px`;
+        dragGhost.style.marginTop = `${-ghostOffsetY}px`;
+        dragGhost.style.transition = 'none';
+        dropZone.appendChild(dragGhost);
+        const rot = state.isRotated ? 270 : 90;
+        dragGhost.style.transform = `translate3d(0px, 0px, 0) rotate(${rot}deg) scale(${slotScale})`;
+        cassetteBody.classList.add('is-empty');
+        try { cassetteBody.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      cassetteBody.addEventListener('pointermove', (e) => {
+        if (!isDraggingOut || !dragGhost) return;
+        const dir = state.isRotated ? -1 : 1;
+        const pullDx = (e.clientX - startX) * dir;
+
+        if (!isPulledOut) {
+          // まずは蓋の奥(z-index:12)で、装着時の大きさ(slotScale)のまま右側（180°回転時は左側）へスライドして引き抜く
+          const clampedPull = Math.max(0, Math.min(PULL_OUT_THRESHOLD + 60, pullDx));
+          const rot = state.isRotated ? 270 : 90;
+          dragGhost.style.transform = `translate3d(${clampedPull * dir}px, 0px, 0) rotate(${rot}deg) scale(${slotScale})`;
+
+          if (pullDx >= PULL_OUT_THRESHOLD) {
+            isPulledOut = true;
+            // 引き抜き完了後は蓋より上(body直下)へ移動し、装着時の大きさのまま自由移動
+            dragGhost.classList.remove('is-inserting');
+            dragGhost.style.left = '0px';
+            dragGhost.style.top = '0px';
+            dragGhost.style.marginLeft = '0px';
+            dragGhost.style.marginTop = '0px';
+            document.body.appendChild(dragGhost);
+            // 画面左上へ一瞬飛ばないよう、同一フレームでbody基準の座標へ即座に更新
+            dragGhost.style.transform = `translate3d(${e.clientX - ghostOffsetX}px, ${e.clientY - ghostOffsetY}px, 0) rotate(${rot}deg) scale(${slotScale})`;
+          }
+          fanRackOverlay.classList.remove('is-drag-target');
+          return;
+        }
+
+        const tilt = Math.max(-18, Math.min(18, (e.clientX - startX - PULL_OUT_THRESHOLD * dir) * 0.08));
+        const rot = (state.isRotated ? 270 : 90) + tilt;
+        dragGhost.style.transform = `translate3d(${e.clientX - ghostOffsetX}px, ${e.clientY - ghostOffsetY}px, 0) rotate(${rot}deg) scale(${slotScale})`;
+
+        const rackRect = fanRackOverlay.getBoundingClientRect();
+        const overRack = e.clientX >= rackRect.left && e.clientX <= rackRect.right && e.clientY >= rackRect.top && e.clientY <= rackRect.bottom;
+        fanRackOverlay.classList.toggle('is-drag-target', overRack);
+      });
+
+      const endSlotDrag = async (e) => {
+        if (!isDraggingOut) return;
+        isDraggingOut = false;
+        fanRackOverlay.classList.remove('is-drag-target');
+        try { cassetteBody.releasePointerCapture(e.pointerId); } catch (_) {}
+
+        const rackRect = fanRackOverlay.getBoundingClientRect();
+        const overRack = isPulledOut && e.clientX >= rackRect.left && e.clientX <= rackRect.right && e.clientY >= rackRect.top && e.clientY <= rackRect.bottom;
+        const tape = state.cassettes[state.currentIndex];
+
+        if (overRack && tape && dragGhost) {
+          const fromRect = dragGhost.getBoundingClientRect();
+          dragGhost.remove();
+          dragGhost = null;
+          state.isAnimating = true;
+          const targetCard = fanStage.querySelector(`[data-card-id="${tape.id}"]`);
+          if (targetCard) {
+            await animateFly(tape, fromRect, targetCard.getBoundingClientRect(), false);
+          }
+          state.isEjected = true;
+          cassetteBody.classList.remove('is-ejectable');
+          updateNowPlayingLcd();
+          setDeckUI('eject');
+          renderRack();
+          state.isAnimating = false;
+        } else {
+          if (dragGhost) {
+            dragGhost.remove();
+            dragGhost = null;
+          }
+          cassetteBody.classList.remove('is-empty');
+        }
+        isPulledOut = false;
+      };
+
+      cassetteBody.addEventListener('pointerup', endSlotDrag);
+      cassetteBody.addEventListener('pointercancel', endSlotDrag);
+    })();
+
+    editSelectedBtn.addEventListener('click', () => {
+      const t = state.cassettes[state.fanSelectedIndex];
+      if (t) openEditModal(t.id);
+    });
+    deleteSelectedBtn.addEventListener('click', () => {
+      const t = state.cassettes[state.fanSelectedIndex];
+      if (t) openDeleteModal(t.id);
+    });
+    closeRackBtn.addEventListener('click', () => setDoorAndRack(false));
+    document.addEventListener('click', (e) => {
+      if (!state.isDoorOpen || state.isAnimating) return;
+      if (e.target.closest('#fanRackOverlay,#cassetteBody,#btnEject,#editModal,#deleteModal,#playlistModal')) return;
+      setDoorAndRack(false);
+    });
+
+    volumeSlider.addEventListener('input', () => {
+      const v = Math.max(0, Math.min(1, parseFloat(volumeSlider.value)));
+      volumeValue.textContent = `${Math.round(v * 100)}%`;
+      audioEl.volume = v; if (masterGain) masterGain.gain.value = v;
+    });
+    tapeModeToggle.addEventListener('click', () => {
+      state.isTapeMode = !state.isTapeMode;
+      tapeModeToggle.classList.toggle('is-on', state.isTapeMode);
+      tapeModeToggle.setAttribute('aria-checked', String(state.isTapeMode));
+      tapeModeMiniLabel.textContent = state.isTapeMode ? 'ON' : 'OFF';
+      applyTapeMode();
+      showToast(state.isTapeMode ? 'TAPE MODE: ON' : 'TAPE MODE: OFF');
+    });
+    seekBar.addEventListener('input', () => {
+      if (!audioEl.duration) return;
+      const t = (parseFloat(seekBar.value) / 100) * audioEl.duration;
+      audioEl.currentTime = t; updateTapeRolls(t / audioEl.duration);
+    });
+    audioEl.addEventListener('loadedmetadata', () => { durationLabel.textContent = formatTime(audioEl.duration); });
+    audioEl.addEventListener('timeupdate', () => {
+      const dur = audioEl.duration || 0, cur = audioEl.currentTime || 0;
+      currentTimeLabel.textContent = formatTime(cur);
+      tapeCounter.textContent = String(Math.floor(cur * 10)).padStart(4, '0').slice(-4);
+      if (dur > 0) { seekBar.value = (cur / dur) * 100; updateTapeRolls(cur / dur); }
+    });
+    audioEl.addEventListener('ended', () => {
+      const tape = state.cassettes[state.currentIndex];
+      if (!tape) return;
+      if (state.repeatMode === 'one') { audioEl.currentTime = 0; playTape(); return; }
+      const tracks = getActiveTracks(tape);
+      if (tracks.length > 1) {
+        if (state.currentTrackIndex < tracks.length - 1) { state.currentTrackIndex += 1; loadTrackInCurrent(true); return; }
+        if (state.repeatMode === 'all') { state.currentTrackIndex = 0; loadTrackInCurrent(true); return; }
+      } else if (state.repeatMode === 'all') { audioEl.currentTime = 0; playTape(); return; }
+      state.isPlaying = false; state.isPaused = false; applyTapeMode(); setDeckUI('stop');
+    });
+
+    fileInput.addEventListener('change', (e) => { if (e.target.files.length) handleFiles(e.target.files); fileInput.value = ''; });
+    rackFileInput.addEventListener('change', (e) => { if (e.target.files.length) handleFiles(e.target.files); rackFileInput.value = ''; });
+
+    editSideATab.addEventListener('click', () => { const t = state.cassettes.find((x) => x.id === state.editingId); if (t) loadEditFieldsForSide(t, 'A'); });
+    editSideBTab.addEventListener('click', () => { const t = state.cassettes.find((x) => x.id === state.editingId); if (t) loadEditFieldsForSide(t, 'B'); });
+    editAddFromExistingBtn.addEventListener('click', () => {
+      const t = state.cassettes.find((x) => x.id === state.editingId);
+      if (!t) return;
+      if (editExistingPicker.classList.contains('hidden')) {
+        renderEditExistingPicker(t);
+        editExistingPicker.classList.remove('hidden');
+      } else {
+        editExistingPicker.classList.add('hidden');
+      }
+    });
+    editAddTrackInput.addEventListener('change', (e) => {
+      const t = state.cassettes.find((x) => x.id === state.editingId);
+      const files = Array.from(e.target.files || []);
+      if (files.length && t) {
+        const addedItems = files.map((f) => ({
+          title: f.name.replace(/\.[^/.]+$/, ''),
+          url: URL.createObjectURL(f),
+          blob: f,
+          format: (f.name.split('.').pop() || 'AUDIO').toUpperCase(),
+        }));
+        if (t.isPlaylist) {
+          state.editTracksDraft.push(...addedItems);
+        } else {
+          state.editTracksDraft = [addedItems[0]];
+        }
+        syncSideBTitleOnAdd(t, addedItems[0].title, '');
+      }
+      const refresh = () => renderTrackOrderList(editTrackOrderList, state.editTracksDraft, refresh, !!(t && t.isPlaylist));
+      refresh();
+      editAddTrackInput.value = '';
+    });
+    editFontSelect.addEventListener('change', () => { state.editFontFamily = editFontSelect.value; });
+    editTextColorInput.addEventListener('input', () => { state.editCustomTextColor = editTextColorInput.value; });
+    editResetTextColorBtn.addEventListener('click', () => { state.editCustomTextColor = null; showToast('文字色を自動に戻しました'); });
+    editCustomBgInput.addEventListener('input', () => { state.editCustomBg = editCustomBgInput.value; state.editUseCustomColor = true; });
+    editCustomBandInput.addEventListener('input', () => { state.editCustomBand = editCustomBandInput.value; state.editUseCustomColor = true; });
+    editLabelImageInput.addEventListener('change', (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => { state.editLabelImage = r.result; updateEditImagePreview(); };
+      r.readAsDataURL(f); editLabelImageInput.value = '';
+    });
+    editClearImageBtn.addEventListener('click', () => { state.editLabelImage = null; updateEditImagePreview(); });
+    editCancelBtn.addEventListener('click', () => {
+      editExistingPicker.classList.add('hidden');
+      editModal.classList.add('hidden');
+    });
+    editSaveBtn.addEventListener('click', async () => {
+      try {
+        const tape = state.cassettes.find((t) => t.id === state.editingId);
+        if (!tape) { editModal.classList.add('hidden'); return; }
+        if (state.editingSide === 'B') {
+          const tracksToSave = tape.isPlaylist
+            ? state.editTracksDraft.map((tr) => ({ ...tr }))
+            : state.editTracksDraft.slice(0, 1).map((tr) => ({ ...tr }));
+          const defaultBTitle = tape.isPlaylist
+            ? `${tape.title} (Side B)`
+            : (tracksToSave[0]?.title || `${tape.title} (Side B)`);
+          tape.sideB = tracksToSave.length > 0 ? {
+            title: editTitleInput.value.trim() || defaultBTitle,
+            artist: editArtistInput.value.trim(),
+            themeId: state.selectedEditTheme,
+            customBg: state.editUseCustomColor ? state.editCustomBg : null,
+            customBand: state.editUseCustomColor ? state.editCustomBand : null,
+            fontFamily: state.editFontFamily,
+            customTextColor: state.editCustomTextColor,
+            labelImage: state.editLabelImage || null,
+            tracks: tracksToSave,
+          } : null;
+        } else {
+          if (tape.isPlaylist && state.editTracksDraft.length === 0) { showToast('1曲以上必要です'); return; }
+          tape.title = editTitleInput.value.trim() || tape.title;
+          tape.artist = editArtistInput.value.trim();
+          tape.themeId = state.selectedEditTheme;
+          tape.customBg = state.editUseCustomColor ? state.editCustomBg : null;
+          tape.customBand = state.editUseCustomColor ? state.editCustomBand : null;
+          tape.fontFamily = state.editFontFamily;
+          tape.customTextColor = state.editCustomTextColor;
+          tape.labelImage = state.editLabelImage || null;
+          if (tape.isPlaylist) tape.tracks = state.editTracksDraft.map((tr) => ({ ...tr }));
+        }
+        sortCassettes();
+        try { await saveCassetteToDB(tape); } catch (err) { console.warn('DB save failed:', err); }
+        renderRack();
+        if (state.cassettes[state.currentIndex]?.id === tape.id) applyCassetteVisuals(tape);
+        editExistingPicker.classList.add('hidden');
+        editModal.classList.add('hidden');
+        showToast('ラベルを更新しました');
+      } catch (err) {
+        console.error('Save error:', err);
+        editModal.classList.add('hidden');
+        showToast('保存処理でエラーが発生しました');
+      }
+    });
+
+    deleteCancelBtn.addEventListener('click', () => deleteModal.classList.add('hidden'));
+    deleteConfirmBtn.addEventListener('click', async () => {
+      deleteModal.classList.add('hidden');
+      const idx = state.cassettes.findIndex((t) => t.id === state.deletingId);
+      if (idx === -1) return;
+      if (idx === state.currentIndex && !state.isEjected) await ejectTape(true);
+      const removed = state.cassettes[idx];
+      state.cassettes.splice(idx, 1);
+      await deleteCassetteFromDB(removed.id);
+      if (idx < state.currentIndex) state.currentIndex -= 1;
+      else if (idx === state.currentIndex) { state.currentIndex = -1; state.isEjected = true; }
+      renderRack(); showToast(`「${removed.title}」を破棄しました`);
+    });
+
+    openPlaylistModalBtn.addEventListener('click', openPlaylistModal);
+    playlistCloseBtn.addEventListener('click', () => playlistModal.classList.add('hidden'));
+    playlistCancelBtn.addEventListener('click', () => playlistModal.classList.add('hidden'));
+    playlistFileInput.addEventListener('change', (e) => {
+      Array.from(e.target.files || []).forEach((f) => state.playlistPendingTracks.push({
+        title: f.name.replace(/\.[^/.]+$/, ''), url: URL.createObjectURL(f), blob: f, format: (f.name.split('.').pop() || 'AUDIO').toUpperCase(),
+      }));
+      if (state.playlistPendingTracks.length) playlistPendingFiles.innerHTML = state.playlistPendingTracks.map((t, i) => `<div class="truncate">${i + 1}. ${escapeHtml(t.title)}</div>`).join('');
+      syncPlaylistDraft(); playlistFileInput.value = '';
+    });
+    playlistSideBFileInput.addEventListener('change', (e) => {
+      Array.from(e.target.files || []).forEach((f) => state.playlistSideBPendingTracks.push({
+        title: f.name.replace(/\.[^/.]+$/, ''), url: URL.createObjectURL(f), blob: f, format: (f.name.split('.').pop() || 'AUDIO').toUpperCase(),
+      }));
+      syncPlaylistSideBDraft(); playlistSideBFileInput.value = '';
+    });
+    playlistCreateBtn.addEventListener('click', async () => {
+      const all = state.playlistDraftTracks.map(({ title, url, blob, format }) => ({ title, url, blob: blob || null, format }));
+      if (!all.length) { showToast('1曲以上選んでください'); return; }
+      const sideBAll = state.playlistSideBTracks.map(({ title, url, blob, format }) => ({ title, url, blob: blob || null, format }));
+      const title = playlistTitleInput.value.trim() || `Mixtape (${all.length})`;
+      const newMix = {
+        id: 'mix_' + Date.now(), title, url: all[0].url, blob: all[0].blob || null,
+        format: 'MIXTAPE', themeId: state.selectedPlaylistTheme, isPlaylist: true, currentSide: 'A', tracks: all,
+        sideB: sideBAll.length > 0 ? {
+          title: playlistSideBTitleInput.value.trim() || `${title} (Side B)`,
+          artist: '', themeId: state.selectedPlaylistTheme, customBg: null, customBand: null,
+          fontFamily: 'handwriting', customTextColor: null, labelImage: null, tracks: sideBAll,
+        } : null,
+        progress: 0,
+      };
+      state.cassettes.push(newMix);
+      sortCassettes();
+      await saveCassetteToDB(newMix);
+      playlistModal.classList.add('hidden');
+      const newIdx = state.cassettes.findIndex((t) => t.id === newMix.id);
+      await loadCassetteByIndex(newIdx !== -1 ? newIdx : 0, false, false);
+      showToast(`「${title}」を作成・保存しました`);
+    });
+
+    window.addEventListener('resize', () => { syncSlotCassetteSize(); if (state.isDoorOpen) renderRack(); });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncSlotCassetteSize).observe(dropZone);
+
+    async function init() {
+      buildMeters();
+      audioEl.volume = parseFloat(volumeSlider.value);
+      const saved = await loadAllCassettesFromDB();
+      if (saved.length > 0) {
+        state.cassettes = saved;
+        sortCassettes();
+        syncSlotCassetteSize();
+        loadCassetteByIndex(0, false, false);
+        showToast(`${saved.length}本のカセットを復元しました`);
+        return;
+      }
+      const demos = [
+        { id: 'demo_tape_01', title: '80s Retro Synth Demo', themeId: 'cream', notes: [261.63, 329.63, 392.0, 493.88], tempo: 0.25, progress: 0 },
+        { id: 'demo_tape_02', title: 'Night Drive Mix', themeId: 'blue', notes: [220.0, 261.63, 329.63, 293.66], tempo: 0.28, progress: 0.15 },
+        { id: 'demo_tape_03', title: 'Lofi Study Beats', themeId: 'yellow', notes: [196.0, 246.94, 293.66, 369.99], tempo: 0.35, progress: 0.35 },
+        { id: 'demo_tape_04', title: 'Midnight City Tape', themeId: 'dark', notes: [293.66, 349.23, 440.0, 523.25], tempo: 0.22, progress: 0.6 },
+      ];
+      demos.forEach((d) => {
+        const blob = generateDemoWavBlob(d.notes, d.tempo);
+        state.cassettes.push({
+          id: d.id, title: d.title, url: URL.createObjectURL(blob), blob,
+          format: 'DEMO WAV', themeId: d.themeId, isPlaylist: false, currentSide: 'A', tracks: [], sideB: null, progress: d.progress,
+        });
+      });
+      sortCassettes();
+      syncSlotCassetteSize();
+      loadCassetteByIndex(0, false, false);
+    }
+
+    init();
+  </script>
+</body>
+</html>
